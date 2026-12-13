@@ -101,3 +101,20 @@ and environment as wave 3. Final core wheel size was 11,670 bytes. Single
 import observations in ascending Python order were 8.40, 13.53, 6.05, 5.35
 and 7.09 ms. The README installation and command example also generated
 100 lines on 3.14.6.
+
+### Serial stream check (I1, P1, R3 subset)
+
+Ran `python scripts/check_streams.py` on Linux x86-64 with GNU time, CPython
+3.12.3 and the installed wave 4 wheel. All four eight-field fixtures produced
+the exact expected 450-byte profile. The first column contained distinct UUIDs.
+A final-row conflict caused the second column to be withheld. Each measurement
+covers one CLI process, excluding fixture creation. The results cover this
+flat UUID tracer only. They establish neither release parity nor parallel memory
+usage.
+
+| Format | Rows | Seconds | Peak RSS KiB | SHA-256 |
+|---|---:|---:|---:|---|
+| CSV | 100,000 | 0.75 | 17,752 | `b91b18d9b3bbe1a5274ce0513bcb695aca76e12b4624cbc3bc30bb919978c6c6` |
+| JSONL | 100,000 | 0.78 | 17,640 | `37c7e96b9fe2ee954895328ae89e02d890060e2f8a0fde1583ce2f4ad5cb4126` |
+| CSV | 1,000,000 | 5.50 | 17,492 | `832fd85ac950926a0d7b5ecfd22eecd189718f1bfac92ea386f61491f3032ba9` |
+| JSONL | 1,000,000 | 7.18 | 17,428 | `60cacc453139b29a546280646d4a41fb099f55f6896555e87b74e720eb381317` |
