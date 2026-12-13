@@ -17,6 +17,8 @@ def records(header):
 
 
 def encode(rows, fmt):
+    if fmt == "jsonl":
+        return b"\n".join(json.dumps(row).encode() for row in rows)
     if fmt == "json":
         return json.dumps(rows).encode()
     stream = io.StringIO(newline="")

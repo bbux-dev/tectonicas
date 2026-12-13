@@ -3,10 +3,11 @@ import unittest
 from uuid import UUID
 
 import datacraft
-from fieldinfer import Engine
 from fieldinfer_datacraft import AdapterError, to_spec
 from fixture import encode, records
 from test_roundtrip import cli
+
+from fieldinfer import Engine
 
 
 class Generation(unittest.TestCase):
@@ -14,14 +15,16 @@ class Generation(unittest.TestCase):
         for header in ("col_7", "full_name"):
             source = records(header)
             originals = {UUID(row["event"]) for row in source}
-            for fmt in ("csv", "json"):
+            for fmt in ("csv", "json", "jsonl"):
                 with self.subTest(header=header, fmt=fmt):
                     run = cli("--" + fmt, "-", data=encode(source, fmt))
                     self.assertEqual((run.returncode, run.stderr), (0, b""))
                     document = json.loads(run.stdout)
                     self.assertEqual(document, Engine().infer(source).to_dict())
                     spec = to_spec(document)
-                    self.assertEqual(spec, {"f1": {"type": "uuid", "config": {"variant": 4}}})
+                    self.assertEqual(
+                        spec, {"f1": {"type": "uuid", "config": {"variant": 4}}}
+                    )
                     loaded = datacraft.parse_spec(spec)
                     generated = list(loaded.generator(100, enforce_schema=True))
                     self.assertEqual(len(generated), 100)

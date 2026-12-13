@@ -58,3 +58,15 @@ and a late invalid row. Two integration tests passed with Datacraft 0.14.0
 at `a97e05c63fdd9c555827f7a20f4210d75beefb16`. Each of four runs produced
 100 distinct fresh UUID4 values and zero withheld keys. The empty plan raised
 the specified error. This proof covers flat inputs and the specified canaries.
+
+Wave 2 (I1–I4, P1, L2 and R3 subset). Same environment and command,
+fixture module SHA-256
+`240d4c702f7ac76d8c67ad525e4313b6789d37b94c837c057fbfeb39b35c12dc`.
+The new 1,025-field check first returned success. After adding the cap,
+nine core tests passed in each environment plus both integration tests.
+JSONL added two more 100-row generation cases. Verified BOM, quoted newlines,
+equivalent streams, invalid final records, hard links, symlinks and a real
+partial write forced with Linux RLIMIT_FSIZE. The previous file survived and
+no temporary file remained. The host CSV limit is lower than the proposed
+1 MiB threshold. Changing it globally could affect unrelated SDK callers.
+No aggregate memory, worker, or abrupt process-kill guarantee was measured.

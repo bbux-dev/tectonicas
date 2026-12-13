@@ -10,9 +10,14 @@ class AdapterError(Exception):
 
 
 def to_spec(document: Mapping) -> dict:
-    if (not isinstance(document, Mapping) or type(document.get("version")) is not int
-            or document["version"] != 1 or document.get("complete") is not True
-            or document.get("protection") != "full" or not isinstance(document.get("fields"), list)):
+    if (
+        not isinstance(document, Mapping)
+        or type(document.get("version")) is not int
+        or document["version"] != 1
+        or document.get("complete") is not True
+        or document.get("protection") != "full"
+        or not isinstance(document.get("fields"), list)
+    ):
         raise AdapterError("INVALID_PROFILE")
     spec = {}
     for index, field in enumerate(document["fields"], 1):
@@ -20,7 +25,10 @@ def to_spec(document: Mapping) -> dict:
         key = f"f{index}"
         if not isinstance(field, Mapping) or field.get("id") != key:
             raise AdapterError("INVALID_PROFILE")
-        if field.get("action") == "withhold" and field.get("kind") in ("unknown", "uuid"):
+        if field.get("action") == "withhold" and field.get("kind") in (
+            "unknown",
+            "uuid",
+        ):
             continue
         if field.get("action") != "generate" or field.get("kind") != "uuid":
             raise AdapterError("UNSUPPORTED_FIELD")

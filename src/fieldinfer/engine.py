@@ -1,5 +1,3 @@
-import csv
-import json
 import math
 import re
 from collections.abc import Iterable, Mapping
@@ -10,6 +8,7 @@ from typing import TextIO
 
 from .errors import InferenceError
 from .profile import Field, Profile
+from .readers import MAX_CELL, MAX_FIELDS, check_size, read_records
 
 _UUID = re.compile(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
 
@@ -17,47 +16,22 @@ _UUID = re.compile(r"[0-9a-fA-F]{8}-(?:[0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}")
 @dataclass(frozen=True)
 class Options:
     delimiter: str = ","
+    locale: str | None = None
+    workers: int = 1
 
     def __post_init__(self):
-        if (not isinstance(self.delimiter, str) or len(self.delimiter) != 1
-                or self.delimiter in '\r\n\0"'):
+        if (
+            self.locale not in (None, "en", "en-US")
+            or type(self.workers) is not int
+            or self.workers != 1
+        ):
             raise InferenceError("INVALID_OPTIONS")
-
-
-def _object(pairs):
-    result = dict(pairs)
-    if len(result) != len(pairs):
-        raise InferenceError("INVALID_INPUT")
-    return result
-
-
-def _reject_constant(_):
-    raise InferenceError("INVALID_INPUT")
-
-
-def _records(stream: TextIO, format: str, options: Options):
-    if format == "csv":
-        rows = csv.reader(stream, delimiter=options.delimiter, strict=True)
-        header = next(rows, None)
-        if header is None:
-            return
-        if not header or "" in header or len(set(header)) != len(header):
-            raise InferenceError("INVALID_INPUT")
-        for row in rows:
-            if len(row) != len(header):
-                raise InferenceError("INVALID_INPUT")
-            yield dict(zip(header, row))
-    elif format == "json":
-        raw = stream.read()
-        if raw.strip():
-            value = json.loads(raw, object_pairs_hook=_object, parse_float=Decimal,
-                               parse_constant=_reject_constant)
-            if isinstance(value, list):
-                yield from value
-            else:
-                yield value
-    else:
-        raise InferenceError("INVALID_OPTIONS")
+        if (
+            not isinstance(self.delimiter, str)
+            or len(self.delimiter) != 1
+            or self.delimiter in '\r\n\0"'
+        ):
+            raise InferenceError("INVALID_OPTIONS")
 
 
 @dataclass
@@ -66,7 +40,7 @@ class _Column:
     compatible: bool = True
 
     def add(self, value):
-        if value is None or value == "":
+        if value is None or (isinstance(value, str) and value == ""):
             return
         if isinstance(value, (dict, list)):
             # Nested shape has no representation in the flat tracer.
@@ -77,6 +51,8 @@ class _Column:
             raise InferenceError("INVALID_INPUT")
         if isinstance(value, Decimal) and not value.is_finite():
             raise InferenceError("INVALID_INPUT")
+        if isinstance(value, str):
+            check_size(value, MAX_CELL)
         self.seen = True
         if not isinstance(value, str) or not _UUID.fullmatch(value):
             self.compatible = False
@@ -88,7 +64,11 @@ class _Column:
 
 
 class Engine:
-    def infer(self, records: Iterable[Mapping], *, options: Options = Options()) -> Profile:
+    def infer(
+        self, records: Iterable[Mapping], *, options: Options = Options()
+    ) -> Profile:
+        if not isinstance(options, Options):
+            raise InferenceError("INVALID_OPTIONS")
         columns: dict[str, _Column] = {}
         try:
             for row in records:
@@ -98,18 +78,34 @@ class Engine:
                     if not isinstance(key, str):
                         raise InferenceError("INVALID_INPUT")
                     if key not in columns:
+                        check_size(key, MAX_CELL)
+                        if len(columns) >= MAX_FIELDS:
+                            raise InferenceError("LIMIT_EXCEEDED")
                         columns[key] = _Column()
                     columns[key].add(value)
         except (RecursionError, MemoryError):
             raise InferenceError("LIMIT_EXCEEDED") from None
-        except (OSError, ValueError, TypeError, csv.Error, ArithmeticError):
+        except InferenceError:
+            raise
+        except Exception:  # noqa: BLE001
+            # Mapping and iterator implementations may raise with private text.
             raise InferenceError("INVALID_INPUT") from None
-        return Profile(tuple(col.disclose(i) for i, col in enumerate(columns.values(), 1)))
+        return Profile(
+            tuple(col.disclose(i) for i, col in enumerate(columns.values(), 1))
+        )
 
-    def infer_stream(self, stream: TextIO, *, format: str, options: Options = Options()) -> Profile:
-        return self.infer(_records(stream, format, options), options=options)
+    def infer_stream(
+        self, stream: TextIO, *, format: str, options: Options = Options()
+    ) -> Profile:
+        if not isinstance(options, Options):
+            raise InferenceError("INVALID_OPTIONS")
+        return self.infer(
+            read_records(stream, format, options.delimiter), options=options
+        )
 
-    def infer_file(self, path: str | PathLike, *, format: str, options: Options = Options()) -> Profile:
+    def infer_file(
+        self, path: str | PathLike, *, format: str, options: Options = Options()
+    ) -> Profile:
         try:
             with open(path, encoding="utf-8-sig", newline="") as stream:
                 return self.infer_stream(stream, format=format, options=options)

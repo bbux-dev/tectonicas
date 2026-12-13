@@ -4,7 +4,12 @@ from typing import Literal
 
 
 class InferenceError(Exception):
-    def __init__(self, code: Literal["INVALID_OPTIONS", "INVALID_INPUT", "LIMIT_EXCEEDED", "OUTPUT_ERROR"]):
+    def __init__(
+        self,
+        code: Literal[
+            "INVALID_OPTIONS", "INVALID_INPUT", "LIMIT_EXCEEDED", "OUTPUT_ERROR"
+        ],
+    ):
         self.code = code
         self.exit_status = {
             "INVALID_OPTIONS": 2,

@@ -1,9 +1,9 @@
 import argparse
-import io
 import json
 import os
 import sys
 import tempfile
+from importlib.metadata import version
 from pathlib import Path
 
 from . import Engine, InferenceError, Options
@@ -17,25 +17,38 @@ class _Parser(argparse.ArgumentParser):
 def _arguments():
     parser = _Parser(description="Infer a protected field profile.", allow_abbrev=False)
     inputs = parser.add_mutually_exclusive_group(required=True)
-    for fmt in ("csv", "json"):
-        inputs.add_argument("--" + fmt, action="append", metavar="PATH", help="Use - for stdin")
+    formats = ("csv", "json", "jsonl")
+    for fmt in formats:
+        inputs.add_argument(
+            "--" + fmt, action="append", metavar="PATH", help="Use - for stdin"
+        )
     parser.add_argument("--delimiter", default=",")
+    parser.add_argument("--locale", choices=["en", "en-US"])
+    parser.add_argument("--lang", type=str.lower, choices=["en"], default="en")
+    parser.add_argument("--workers", type=int, choices=[1], default=1)
+    parser.add_argument("--protection", choices=["full"], default="full")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--version", action="version", version=version("fieldinfer"))
     args = parser.parse_args()
-    paths = args.csv or args.json
+    fmt = next(fmt for fmt in formats if getattr(args, fmt))
+    paths = getattr(args, fmt)
     if len(paths) != 1:
         raise InferenceError("INVALID_OPTIONS")
-    return paths[0], "csv" if args.csv else "json", Options(args.delimiter), args.output
+    options = Options(
+        delimiter=args.delimiter, locale=args.locale, workers=args.workers
+    )
+    return paths[0], fmt, options, args.output
 
 
 def _write(path: Path, data: bytes):
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
-        temporary = Path(stream.name)
-        try:
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            temporary = Path(stream.name)
             stream.write(data)
-            stream.close()
-            os.replace(temporary, path)
-        finally:
+        os.replace(temporary, path)
+    finally:
+        if temporary is not None:
             temporary.unlink(missing_ok=True)
 
 
@@ -43,19 +56,27 @@ def _run():
     source, fmt, options, output = _arguments()
     engine = Engine()
     if source == "-":
-        stream = io.TextIOWrapper(sys.stdin.buffer, encoding="utf-8-sig", newline="")
-        profile = engine.infer_stream(stream, format=fmt, options=options)
+        sys.stdin.reconfigure(encoding="utf-8-sig", errors="strict", newline="")
+        profile = engine.infer_stream(sys.stdin, format=fmt, options=options)
     else:
         profile = engine.infer_file(source, format=fmt, options=options)
     data = (json.dumps(profile.to_dict(), separators=(",", ":")) + "\n").encode()
-    try:
-        if output is None:
+    if output is None:
+        try:
             sys.stdout.buffer.write(data)
             sys.stdout.buffer.flush()
-        else:
-            if source != "-" and output.exists() and output.samefile(source):
+        except OSError:
+            # Prevent a second failed flush at interpreter shutdown.
+            with open(os.devnull, "wb") as sink:
+                os.dup2(sink.fileno(), sys.stdout.fileno())
+            raise InferenceError("OUTPUT_ERROR") from None
+        return
+    try:
+        if output.exists():
+            original = sys.stdin.fileno() if source == "-" else source
+            if not output.is_file() or os.path.samefile(output, original):
                 raise InferenceError("OUTPUT_ERROR")
-            _write(output, data)
+        _write(output, data)
     except (OSError, ValueError):
         raise InferenceError("OUTPUT_ERROR") from None
 
@@ -67,3 +88,6 @@ def main() -> int:
     except InferenceError as error:
         print(json.dumps({"code": error.code}), file=sys.stderr)
         return error.exit_status
+    except KeyboardInterrupt:
+        print(json.dumps({"code": "CANCELLED"}), file=sys.stderr)
+        return 130

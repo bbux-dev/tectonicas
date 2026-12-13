@@ -5,15 +5,20 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fieldinfer import Engine, InferenceError
 from fixture import EXPECTED, encode, records
+
+from fieldinfer import Engine, InferenceError
 
 
 def cli(*args, data=b""):
     with tempfile.TemporaryDirectory() as cwd:
         return subprocess.run(
             [Path(sys.executable).with_name("fieldinfer"), *args],
-            cwd=cwd, input=data, capture_output=True, timeout=15,
+            cwd=cwd,
+            check=False,
+            input=data,
+            capture_output=True,
+            timeout=15,
         )
 
 
@@ -23,8 +28,11 @@ class RoundTrip(unittest.TestCase):
         for header in ("col_7", "full_name"):
             rows = records(header)
             self.assertEqual(engine.infer(iter(rows)).to_dict(), EXPECTED)
-            for fmt in ("csv", "json"):
-                with self.subTest(header=header, fmt=fmt), tempfile.TemporaryDirectory() as tmp:
+            for fmt in ("csv", "json", "jsonl"):
+                with (
+                    self.subTest(header=header, fmt=fmt),
+                    tempfile.TemporaryDirectory() as tmp,
+                ):
                     source = Path(tmp) / "secret-input"
                     source.write_bytes(encode(rows, fmt))
                     output = Path(tmp) / "profile"
