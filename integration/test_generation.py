@@ -40,3 +40,40 @@ class Generation(unittest.TestCase):
             to_spec(profile.to_dict())
         self.assertEqual(caught.exception.code, "NO_GENERATABLE_FIELDS")
         self.assertEqual(profile.fields[0].action, "withhold")
+
+    def test_seeded_release_with_interleaved_private_fields(self):
+        rows = [
+            {
+                "SecretHeader": "Canary_É",
+                "col_2": row["event"],
+                "status": row["col_7"],
+                "delivery": row["ssn"],
+                "status_code": "000009999",
+                "another": row["event"].upper(),
+                "contact": "canary@example.invalid",
+            }
+            for row in records("col_7")
+        ]
+        profile = Engine().infer(rows)
+        self.assertEqual(
+            [field.action for field in profile.fields],
+            [
+                "withhold",
+                "generate",
+                "withhold",
+                "withhold",
+                "withhold",
+                "generate",
+                "withhold",
+            ],
+        )
+        spec = to_spec(profile.to_dict())
+        self.assertEqual(set(spec), {"f2", "f6"})
+        originals = {UUID(row["col_2"]) for row in rows}
+        generated = datacraft.entries(spec, 10000, seed=413, enforce_schema=True)
+        self.assertEqual(len(generated), 10000)
+        self.assertTrue(all(set(row) == {"f2", "f6"} for row in generated))
+        fresh = {UUID(value) for row in generated for value in row.values()}
+        self.assertEqual(len(fresh), 20000)
+        self.assertTrue(all(value.version == 4 for value in fresh))
+        self.assertTrue(fresh.isdisjoint(originals))

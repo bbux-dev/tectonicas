@@ -5,6 +5,7 @@ import sys
 from collections.abc import Mapping
 
 from fieldinfer import InferenceError, Profile
+from fieldinfer.cli import write_stdout
 
 
 class AdapterError(Exception):
@@ -44,8 +45,11 @@ def main() -> int:
         if len(data) > limit:
             raise InferenceError("LIMIT_EXCEEDED")
         spec = _render(Profile.from_json(data))
-        print(json.dumps(spec), flush=True)
+        write_stdout((json.dumps(spec) + "\n").encode())
         return 0
+    except OSError:
+        print(json.dumps({"code": "INVALID_INPUT"}), file=sys.stderr)
+        return 3
     except InferenceError as error:
         print(json.dumps({"code": error.code}), file=sys.stderr)
         return error.exit_status

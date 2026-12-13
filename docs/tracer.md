@@ -87,3 +87,17 @@ corrected check parses all 100 UUIDs while the SDK check verifies record keys.
 Concurrent twin inputs returned identical approved descriptions per option.
 The schema permits descriptive additions. Sequential IDs, audit consistency
 and duplicate JSON keys require the reader's semantic checks.
+
+Wave 4 (I3, P1, D1). Redirecting adapter stdout to Linux /dev/full exposed
+a traceback containing installation paths and exit 120. The regression failed
+before the fix. Both commands now report only OUTPUT_ERROR and exit 5.
+A seed-413 case with two UUIDs separated by private fields generated 10,000
+records, 20,000 distinct fresh UUID4 values and zero other keys. It verifies
+ID gaps and withheld fields. It does not measure linkage or other policies.
+
+The full `scripts/verify.sh` rerun passed all 14 core tests on each of the five
+interpreters and all seven integration tests on 3.12.3 with the same fixtures
+and environment as wave 3. Final core wheel size was 11,670 bytes. Single
+import observations in ascending Python order were 8.40, 13.53, 6.05, 5.35
+and 7.09 ms. The README installation and command example also generated
+100 lines on 3.14.6.

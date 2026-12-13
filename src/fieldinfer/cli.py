@@ -58,6 +58,19 @@ def _write(path: Path, data: bytes):
             temporary.unlink(missing_ok=True)
 
 
+def write_stdout(data: bytes) -> None:
+    """Write an approved document without buffering a failed write for shutdown."""
+    remaining = memoryview(data)
+    try:
+        while remaining:
+            sent = os.write(sys.stdout.fileno(), remaining)
+            if sent == 0:
+                raise InferenceError("OUTPUT_ERROR")
+            remaining = remaining[sent:]
+    except OSError:
+        raise InferenceError("OUTPUT_ERROR") from None
+
+
 def _run():
     source, fmt, options, output = _arguments()
     engine = Engine()
@@ -68,14 +81,7 @@ def _run():
         profile = engine.infer_file(source, format=fmt, options=options)
     data = (json.dumps(profile.to_dict(), separators=(",", ":")) + "\n").encode()
     if output is None:
-        try:
-            sys.stdout.buffer.write(data)
-            sys.stdout.buffer.flush()
-        except OSError:
-            # Prevent a second failed flush at interpreter shutdown.
-            with open(os.devnull, "wb") as sink:
-                os.dup2(sink.fileno(), sys.stdout.fileno())
-            raise InferenceError("OUTPUT_ERROR") from None
+        write_stdout(data)
         return
     try:
         if output.exists():

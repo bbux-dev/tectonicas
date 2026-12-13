@@ -91,3 +91,21 @@ class ConsumerContract(unittest.TestCase):
                 failed = command("fieldinfer-datacraft", data=bad)
                 self.assertEqual((failed.returncode, failed.stdout), (3, b""))
                 self.assertEqual(json.loads(failed.stderr), {"code": "INVALID_PROFILE"})
+
+    @unittest.skipUnless(Path("/dev/full").exists(), "requires /dev/full")
+    def test_full_output_device(self):
+        for program, args, raw in (
+            ("fieldinfer", ["--json", "-"], json.dumps(records("PrivateCanary"))),
+            ("fieldinfer-datacraft", [], json.dumps(EXPECTED)),
+        ):
+            with self.subTest(program=program), open("/dev/full", "wb") as full:
+                failed = subprocess.run(
+                    [Path(sys.executable).with_name(program), *args],
+                    input=raw.encode(),
+                    stdout=full,
+                    stderr=subprocess.PIPE,
+                    check=False,
+                    timeout=15,
+                )
+                self.assertEqual(failed.returncode, 5)
+                self.assertEqual(json.loads(failed.stderr), {"code": "OUTPUT_ERROR"})
