@@ -18,12 +18,14 @@ class Options:
     delimiter: str = ","
     locale: str | None = None
     workers: int = 1
+    explain: bool = False
 
     def __post_init__(self):
         if (
             self.locale not in (None, "en", "en-US")
             or type(self.workers) is not int
             or self.workers != 1
+            or type(self.explain) is not bool
         ):
             raise InferenceError("INVALID_OPTIONS")
         if (
@@ -91,7 +93,8 @@ class Engine:
             # Mapping and iterator implementations may raise with private text.
             raise InferenceError("INVALID_INPUT") from None
         return Profile(
-            tuple(col.disclose(i) for i, col in enumerate(columns.values(), 1))
+            tuple(col.disclose(i) for i, col in enumerate(columns.values(), 1)),
+            explain=options.explain,
         )
 
     def infer_stream(

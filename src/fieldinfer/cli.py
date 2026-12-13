@@ -28,6 +28,9 @@ def _arguments():
     parser.add_argument("--workers", type=int, choices=[1], default=1)
     parser.add_argument("--protection", choices=["full"], default="full")
     parser.add_argument("--output", type=Path)
+    parser.add_argument(
+        "--explain", action="store_true", help="Include protected decision reasons"
+    )
     parser.add_argument("--version", action="version", version=version("fieldinfer"))
     args = parser.parse_args()
     fmt = next(fmt for fmt in formats if getattr(args, fmt))
@@ -35,7 +38,10 @@ def _arguments():
     if len(paths) != 1:
         raise InferenceError("INVALID_OPTIONS")
     options = Options(
-        delimiter=args.delimiter, locale=args.locale, workers=args.workers
+        delimiter=args.delimiter,
+        locale=args.locale,
+        workers=args.workers,
+        explain=args.explain,
     )
     return paths[0], fmt, options, args.output
 

@@ -1,0 +1,44 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "fieldinfer protected flat profile v1",
+  "type": "object",
+  "required": ["version", "complete", "protection", "fields"],
+  "properties": {
+    "version": {"const": 1},
+    "complete": {"const": true},
+    "protection": {"const": "full"},
+    "fields": {
+      "type": "array",
+      "maxItems": 1024,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "required": ["id", "kind", "action"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "kind": {"enum": ["uuid", "unknown"]},
+          "action": {"enum": ["generate", "withhold"]},
+          "protection": {"const": "full"},
+          "ref": false, "refs": false, "children": false
+        },
+        "if": {"properties": {"action": {"const": "generate"}}},
+        "then": {"properties": {"kind": {"const": "uuid"}}}
+      }
+    },
+    "audit": {
+      "type": "array",
+      "maxItems": 1024,
+      "items": {
+        "type": "object",
+        "required": ["id", "reason"],
+        "properties": {
+          "id": {"$ref": "#/$defs/id"},
+          "reason": {"enum": ["fresh_uuid", "literal_reuse_blocked"]}
+        },
+        "additionalProperties": false
+      }
+    },
+    "ref": false, "refs": false, "children": false
+  },
+  "$defs": {"id": {"type": "string", "pattern": "^f[1-9][0-9]*$"}}
+}

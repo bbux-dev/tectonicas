@@ -28,7 +28,7 @@ def _reject_constant(_):
     raise InferenceError("INVALID_INPUT")
 
 
-def _load(raw):
+def load_json(raw):
     return json.loads(
         raw,
         object_pairs_hook=_object,
@@ -72,12 +72,12 @@ def read_records(stream: TextIO, format: str, delimiter: str):
     elif format == "jsonl":
         for line in _lines(stream):
             if line.strip(" \t\r\n"):
-                yield _load(line)
+                yield load_json(line)
     elif format == "json":
         raw = stream.read(MAX_DOCUMENT + 1)
         check_size(raw, MAX_DOCUMENT)
         if raw.strip(" \t\r\n"):
-            value = _load(raw)
+            value = load_json(raw)
             if isinstance(value, list):
                 yield from value
             else:

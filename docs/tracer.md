@@ -70,3 +70,20 @@ partial write forced with Linux RLIMIT_FSIZE. The previous file survived and
 no temporary file remained. The host CSV limit is lower than the proposed
 1 MiB threshold. Changing it globally could affect unrelated SDK callers.
 No aggregate memory, worker, or abrupt process-kill guarantee was measured.
+
+Wave 3 (I4, I5, P1, D1, X2). Same fixture hash and Datacraft checkout as
+wave 2. `scripts/verify.sh` installed only fieldinfer from the wheel offline
+in each core environment. All 14 tests and the standalone kind summary passed
+on CPython 3.10.20, 3.11.15, 3.12.3, 3.13.14 and 3.14.6. The measured wheel
+was 11,032 bytes before the README update. Single import observations were
+39.47, 40.38, 6.02, 17.73 and 6.87 ms respectively after metadata inspection.
+These are smoke measurements, not performance budgets.
+
+Five integration checks passed on 3.12.3 with jsonschema 4.26.0, including
+schema validation, hostile metadata, malformed profile input, the API and
+the installed command chain. The first chain check incorrectly expected JSONL
+from Datacraft. Inspection showed bare single-field values by default. The
+corrected check parses all 100 UUIDs while the SDK check verifies record keys.
+Concurrent twin inputs returned identical approved descriptions per option.
+The schema permits descriptive additions. Sequential IDs, audit consistency
+and duplicate JSON keys require the reader's semantic checks.
