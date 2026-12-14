@@ -1,0 +1,312 @@
+{
+  "sha256": "beadf746e50e9caf306717b768e8f13b64aa78e296d9b78b4e7e8bb5eac988a4",
+  "archived": {
+    "current scores": [
+      152,
+      1,
+      153
+    ],
+    "most specific fit, strict": [
+      152,
+      1,
+      153
+    ],
+    "most specific fit, 10% tolerance": [
+      166,
+      1,
+      167
+    ],
+    "shortest description": [
+      211,
+      1,
+      212
+    ],
+    "shortest description + field name": [
+      229,
+      1,
+      230
+    ],
+    "logistic regression, trained on spike corpus": [
+      192,
+      2,
+      194
+    ],
+    "linear SVM, trained on spike corpus": [
+      190,
+      1,
+      191
+    ],
+    "random forest, trained on spike corpus": [
+      200,
+      2,
+      202
+    ],
+    "boosted trees, trained on spike corpus": [
+      197,
+      2,
+      199
+    ],
+    "logistic regression, 5-fold on this corpus": [
+      212,
+      22,
+      234
+    ],
+    "linear SVM, 5-fold on this corpus": [
+      205,
+      23,
+      228
+    ],
+    "random forest, 5-fold on this corpus": [
+      215,
+      22,
+      237
+    ],
+    "boosted trees, 5-fold on this corpus": [
+      212,
+      16,
+      228
+    ]
+  },
+  "subsets": {
+    "All supported": [
+      265,
+      152,
+      211,
+      229
+    ],
+    "Everyday": [
+      149,
+      107,
+      136,
+      144
+    ],
+    "Tricky": [
+      116,
+      45,
+      75,
+      85
+    ],
+    "Public excerpts": [
+      46,
+      13,
+      36,
+      38
+    ],
+    "Generated": [
+      219,
+      139,
+      175,
+      191
+    ],
+    "Decimal ranges": [
+      46,
+      8,
+      46,
+      46
+    ],
+    "Weighted choices": [
+      56,
+      28,
+      48,
+      48
+    ],
+    "Coordinates": [
+      24,
+      11,
+      1,
+      19
+    ],
+    "Text or opaque IDs": [
+      41,
+      25,
+      27,
+      27
+    ],
+    "Integer ranges": [
+      19,
+      14,
+      16,
+      16
+    ],
+    "Digit strings": [
+      12,
+      12,
+      12,
+      12
+    ],
+    "Dates and times": [
+      33,
+      28,
+      32,
+      32
+    ],
+    "UUID, IPv4, MAC": [
+      34,
+      26,
+      29,
+      29
+    ]
+  },
+  "paired": {
+    "base": {
+      "11": 147,
+      "10": 5,
+      "01": 82,
+      "00": 31
+    },
+    "values": {
+      "11": 211,
+      "00": 36,
+      "01": 18
+    }
+  },
+  "exact": [
+    150,
+    209,
+    227
+  ],
+  "unsupported_predictions": {
+    "weighted": 6,
+    "int_range": 7,
+    "list": 21,
+    "float_range": 1
+  },
+  "regressions": {
+    "int_range to weighted": 2,
+    "weighted to list": 1,
+    "list to weighted": 1,
+    "net.mac to weighted": 1
+  },
+  "changed": {
+    "geo.lat": 10,
+    "geo.long": 8
+  },
+  "bootstrap": {
+    "cases": [
+      22,
+      40
+    ],
+    "interval": [
+      20.0,
+      38.80597014925373
+    ]
+  },
+  "sweep": [
+    [
+      0,
+      211,
+      1,
+      46,
+      46
+    ],
+    [
+      1,
+      211,
+      1,
+      46,
+      46
+    ],
+    [
+      2,
+      211,
+      1,
+      46,
+      46
+    ],
+    [
+      3,
+      229,
+      19,
+      46,
+      6
+    ],
+    [
+      5,
+      229,
+      19,
+      46,
+      6
+    ],
+    [
+      10,
+      229,
+      19,
+      46,
+      6
+    ],
+    [
+      20,
+      229,
+      19,
+      46,
+      6
+    ],
+    [
+      40,
+      229,
+      19,
+      46,
+      6
+    ]
+  ],
+  "renamed_decimal_predictions": {
+    "float_range": 5,
+    "geo.long": 41
+  },
+  "prices": [
+    [
+      3,
+      15.007,
+      21.347,
+      17.007,
+      44.407
+    ],
+    [
+      6,
+      28.236,
+      28.909,
+      30.236,
+      87.622
+    ],
+    [
+      9,
+      40.758,
+      35.349,
+      42.758,
+      130.544
+    ],
+    [
+      12,
+      52.974,
+      41.312,
+      54.974,
+      173.33
+    ],
+    [
+      15,
+      65.017,
+      47.01,
+      67.017,
+      216.037
+    ],
+    [
+      18,
+      76.95,
+      52.539,
+      78.95,
+      258.692
+    ]
+  ],
+  "release": {
+    "full_name": [
+      6,
+      0,
+      10000
+    ],
+    "col_7": [
+      6,
+      0,
+      10000
+    ]
+  }
+}
