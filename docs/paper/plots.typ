@@ -30,15 +30,17 @@
 ]
 #let comparison(counts) = block(height:204pt,width:100%,above:4pt,below:3pt)[
   #let left=129
-  #let x(v) = left+2.67*v
+  #let x(v) = left+2.35*v
   #let entry(i)=42+i*21
   #let names=("Decimal ranges","Weighted choices","Coordinates","Text or opaque IDs","Integer ranges","Digit strings","Dates and times","UUID, IPv4, MAC")
-  #at(0,0,txt("Supported target",bold:true))
+  #at(0,0,txt("Column type",bold:true))
   #dot(136,5,muted,sq:true)
   #at(144,0,txt("Datacraft",bold:true))
   #dot(214,5,teal)
   #at(222,0,txt("MDL with headers",color:teal,bold:true))
-  #at(416,0,txt("Accepted / total",bold:true))
+  #centerlab(408,0,txt("Datacraft",bold:true),w:57)
+  #centerlab(449,0,txt("MDL",color:teal,bold:true))
+  #centerlab(486,0,txt("Total",bold:true),w:32)
   #for v in (0,25,50,75,100){
     segment(x(v),31,x(v),198,faint)
     centerlab(x(v),16,txt(str(v)+"%"))
@@ -52,8 +54,9 @@
     segment(a,y,z,y,teal,thick:1.3pt)
     dot(a,y,muted,sq:true)
     dot(z,y,teal)
-    at(412,y - 5,txt(str(b)+" → ",color:muted))
-    at(441,y - 5,txt(str(m)+" / "+str(n),color:teal,bold:true))
+    centerlab(408,y - 5,txt(str(b)))
+    centerlab(449,y - 5,txt(str(m),color:teal,bold:true))
+    centerlab(486,y - 5,txt(str(n),color:ink),w:32)
   }
 ]
 #let sweep(rows) = block(height:193pt,width:100%,above:5pt,below:4pt)[
@@ -74,10 +77,10 @@
     }
   }
   #at(357,14,txt("Decimals, original headers",bold:true))
-  #at(357,26,txt("46 / 46 accepted"))
+  #at(357,26,txt("46 of 46 correct"))
   #at(357,43,txt("Coordinates, original headers",color:teal,bold:true))
-  #at(357,55,txt("19 / 24 accepted",color:teal))
+  #at(357,55,txt("19 of 24 correct",color:teal))
   #at(357,128,txt("Decimals, renamed “long”",color:orange,bold:true))
-  #at(357,140,txt("6 / 46 accepted",color:orange))
-  #centerlab(192,175,txt("Header discount (bits, discrete settings)",bold:true),w:260)
+  #at(357,140,txt("6 of 46 correct",color:orange))
+  #centerlab(192,175,txt("Reduction in score for a matching header (bits)",bold:true),w:290)
 ]

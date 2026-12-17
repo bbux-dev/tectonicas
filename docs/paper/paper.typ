@@ -7,19 +7,19 @@
 #let pale = rgb("#eaf4f2")
 #let sans = "Noto Sans"
 #let small(body, size: 8.7pt, color: muted, weight: "regular") = text(font: sans, size: size, fill: color, weight: weight, body)
-#let label(body) = small(body, size: 8.6pt, weight: "bold", color: teal)
+#let label(body) = small(body, size: 8.6pt, weight: "medium", color: teal)
 #let rule() = line(length:100%,stroke:0.55pt + gridline)
-#set document(title: "From column types to test data: Minimum description length and the decision to release", author:"fieldinfer project", keywords: ("minimum description length","type inference","test data","disclosure control"))
+#set document(title: "From column types to test data: Minimum description length and limits on copying data", author:"fieldinfer project", keywords: ("minimum description length","type inference","test data","disclosure control"))
 #set page(paper:"us-letter", margin:(x:55pt,top:64pt,bottom:60pt),
   header: context [
-    #small([#text(weight:"bold",fill:teal)[FIELDINFER]  #h(5pt) / #h(5pt) DATA MANAGEMENT],size:8pt)
+    #small([#text(weight:"bold",fill:teal)[FIELDINFER]  #h(5pt) · #h(5pt) DATA MANAGEMENT],size:8pt)
     #h(1fr)#small(if counter(page).get().first()==1 [RESEARCH PAPER  ·  DECEMBER 2026] else [COLUMN INFERENCE AND TEST DATA],size:8pt)
     #v(-4pt)#rule()
   ],
   footer: context [
     #rule()#v(-4pt)
-    #small([Research manuscript #h(4pt) / #h(4pt) 13 December 2026],size:8pt)
-    #h(1fr)#small([#counter(page).display("1") #h(3pt) / #h(3pt) #counter(page).final().first()],size:8pt)
+    #small([Research manuscript #h(4pt) · #h(4pt) 13 December 2026],size:8pt)
+    #h(1fr)#small([#counter(page).display("1") #h(2pt) of #h(2pt) #counter(page).final().first()],size:8pt)
   ])
 #set text(font:"Libertinus Serif", size:11.35pt,fill:ink,lang:"en")
 #set par(justify:true,leading:0.56em,spacing:0.78em)
@@ -49,52 +49,57 @@
 #let title = [From column types to test data]
 #block(above:0pt,below:9pt)[
   #text(size:30pt,weight:"bold",tracking:-0.34pt)[#title]\
-  #text(size:19.5pt,fill:teal)[Minimum description length and the decision to release]
+  #text(size:19.5pt,fill:teal)[Minimum description length and limits on copying data]
 ]
-#small([fieldinfer project #h(6pt) / #h(6pt) Empirical systems study],size:9.5pt,weight:"medium")
+#small([fieldinfer project #h(6pt) · #h(6pt) Research study],size:9.5pt,weight:"medium")
 #v(4pt)
 #block(stroke:(left:2.3pt+teal),inset:(left:12pt,y:2pt),above:6pt,below:10pt)[
   #set text(size:11.4pt)
-  #label[ABSTRACT] #h(3pt)
-  A test-data generator can infer a column’s type correctly and still reproduce personal information. We study two decisions separately. The first ranks candidate generators by an approximate description length. The second controls which parts of a private analysis reach a generator. On 265 columns with supported target types, the ranker with header hints matched 229 accepted labels (86.4%), compared with 152 (57.4%) for Datacraft’s existing scorer. All 18 gains over the values-only ranker came from coordinates. Renaming decimal fields to “long” caused 40 errors in 46 trials. On 35 unsupported columns, the ranker never abstained. A separate UUID-only prototype withheld all six planted personal strings in a three-record test and generated 10,000 distinct, fresh identifiers. These results support testing inference accuracy and disclosure as separate outcomes.
+  #small([ABSTRACT],weight:"medium",color:teal) #h(3pt)
+  A generator can identify a column of names correctly and still copy those names into test records. We measured how often a scorer identified column types correctly. We also tested which values a separate prototype let a generator copy.
+
+  Our scorer used minimum description length (MDL) to compare models. With headers, it correctly classified 229 of 265 columns with supported types (86.4%). Datacraft correctly classified 152 (57.4%). Headers helped the scorer classify 18 more columns correctly. All 18 contained coordinates.
+
+  When we renamed 46 decimal columns `long`, the scorer made 40 errors. The scorer also assigned a type to each of the 35 columns without a supported type.
+
+  In a separate test with three records, the prototype allowed only universally unique identifiers (UUIDs). It withheld all six strings that represented names and identification numbers. Datacraft generated 10,000 distinct UUIDs that differed from the originals.
 ]
 #cols[
   #sec(1,[The problem])
-  Consider a table of event identifiers, names and identification numbers. A generator can reproduce the syntax of an event identifier without seeing any particular identifier. To reproduce the exact frequencies of a list of names, it would have to retain the names or a way to recover them.
+  Suppose a developer needs test records for a table with event IDs, names and identification numbers. The developer cannot publish the names or query the original table during the test.
 
-  Both solutions can fit their columns. Suppose a developer may generate fresh records but cannot publish a list of names or query the source table during generation. An uninformative header makes the problem harder for a sensitive-field detector.
+  A generator needs only the format to create new event IDs. To reproduce each name as often as it appeared in the table, the generator needs access to the names. A detector may miss the names if the header gives no information about the column.
 
   #sub[Two research questions]
-  *Q1.* How much does a common score for ranges, formats and dictionaries improve column classification? Which gains depend on headers?
+  Q1. How accurately can one method distinguish ranges, formats and dictionaries of values? How much do column headers help?
 
-  *Q2.* Can a separate consumer generate useful test records when the profile exposes no source literals or arbitrary field names?
+  Q2. Can a generator produce useful records if it receives only a profile that omits the original values and field names?
 
-  For Q1 we rerun the Datacraft scoring experiment. For Q2 we test an installed Python library and a separate Datacraft adapter. The library recognizes universally unique identifiers (UUIDs) by their layout. It does not yet run the experimental ranker.
+  For Q1, we compared MDL with Datacraft’s original scorer. For Q2, we tested the installed fieldinfer library for Python and a separate adapter for Datacraft. The library checks the UUID format. It does not run the MDL scorer.
 ][
   #sec(2,[Prior work])
-  Minimum description length (MDL) selects models by the cost of describing both the model and its observations #cite(1,2). Potter’s Wheel already used MDL to infer column structure for interactive data cleaning #cite(3). Here the candidates describe ways to generate new values. The choice between a dictionary and a range changes what a test can exercise.
+  With MDL, we compare the number of bits that each model needs to describe itself and the data #cite(1,2). Potter’s Wheel used MDL to infer the structure of a column during data cleaning #cite(3). We compared models for generating new values. Each model limits which values a test can include.
 
-  The probabilistic model ptype distinguishes ordinary values, missing entries and anomalies #cite(4). Its extension ptype-cat infers categorical variables and their possible values #cite(5). FlashProfile learns multiple string patterns #cite(6). Our scorer uses a fixed family of models, with explicit costs for exceptions.
+  The probabilistic model ptype distinguishes ordinary values, missing entries and anomalies #cite(4). Its extension ptype-cat identifies categories and their possible values #cite(5). FlashProfile identifies several patterns in strings #cite(6). We used a fixed set of models and estimated the cost of exceptions in bits.
 
-  Sherlock learns semantic types from column features #cite(7). Sato adds table context #cite(8). We isolate the effect of a much smaller signal, a header token, by holding the column values fixed.
+  Sherlock infers what a column means from its features #cite(7). Sato also uses other columns in the table #cite(8). We measured the effect of a word in the header while keeping the values unchanged.
 
-  DataSynthesizer separates data description and generation and uses noise to protect distributions #cite(9). Our narrower experiment tests which instructions a consumer may execute when literal reuse is forbidden. Section 5 measures the utility lost to that restriction.
+  DataSynthesizer adds noise to protect distributions before it generates records from a description of the data #cite(9). We tested which fields a generator could produce from a profile that excluded the original values. Section 5 describes which tests we could still run.
 ]
-#v(12pt)
+#v(9pt)
 #rule()
-#v(1pt)
-#let track(t,a,b,c) = grid(columns:(94pt,1fr,18pt,1fr,18pt,1fr),align:(left+horizon,center+horizon,center+horizon,center+horizon,center+horizon,center+horizon),
-  label(t),small(a,color:ink,size:9.1pt),text(fill:teal)[→],small(b,color:ink,size:9.1pt),text(fill:teal)[→],small(c,color:ink,size:9.1pt))
-#track([Q1  /  Ranking],[300 labeled columns],[Candidate costs],[Accepted label?])
+#let track(t,a,b) = grid(columns:(95pt,155pt,1fr),align:left+horizon,
+  small(t,color:teal,weight:"medium"),small(a,color:ink,size:9.1pt),small(b,color:ink,size:9.1pt))
+#track([Q1. Column types],[We scored 300 columns.],[We checked the predicted types.])
 #v(5pt)
-#track([Q2  /  Release],[Fabricated records],[Protected profile],[Fresh UUIDs only?])
-#v(2pt)
+#track([Q2. Disclosure],[We used fictional records.],[We checked for new UUIDs and copied values.])
 #rule()
-#note[Study design.][The research scorer and the installed prototype are separate experiments. A correct label supplies evidence about a column. The consumer needs an explicit action before it can generate anything.]
+#note[Study design.][The adapter checks whether the profile permits it to generate each field. The type alone does not grant that permission.]
 #pagebreak()
-#sec(3,[Scoring candidate generators])
-A candidate model $M$ specifies a family of possible values. A range covers every tick between fitted bounds. A dictionary assigns probability to observed values. A UUID model describes a fixed layout. The research implementation scores each model on the same column of $n$ observations, then selects the smallest score. All logarithms below are base two.
+#sec(3,[How the scorer compares models])
+Each model $M$ describes which values a generator can produce. A range includes all values between two limits in steps of a fixed size. A dictionary lists the observed values and assigns a probability to each one. A UUID model specifies a fixed format.
 
+The scorer estimates the cost in bits for each model on the same $n$ observations. It selects the model with the lowest score $S(M)$. Both equations use logarithms to base 2.
 #block(inset:(y:9pt,x:8pt),fill:rgb("#f3f7f7"),width:100%)[
   #set text(size:12.25pt)
   #set math.equation(numbering:"(1)")
@@ -104,153 +109,166 @@ A candidate model $M$ specifies a family of possible values. A range covers ever
   ]
 ]
 #cols[
-  #sub[Fit and exceptions]
-  $F_M$ pays for fixed information such as a dictionary or alphabet. The next term penalizes $k_M$ fitted parameters. Each match in $A_M$ costs $c_M(x_i)$ bits. For a uniform range of $r$ ticks the cost is $log r$. For a dictionary entry of empirical frequency $q_i$ it is $-log q_i$.
+  #sub[Matches and exceptions]
+  $F_M$ represents fixed costs, such as the cost of a dictionary or an alphabet. The next term adds a penalty for $k_M$ fitted parameters.
 
-  The $e$ exceptions in $B_M$ incur a charge for their number, positions and literal representations. A minority of malformed examples can therefore coexist with a winning format. The scorer generally requires a strict majority to fit a candidate. It falls back to a generic list when no model qualifies.
+  $A_M$ lists the positions of values that match the model. In a uniform range of $r$ values, each match costs $c_M(x_i) = log r$ bits. In a dictionary, it costs $-log q_i$ bits. The fraction of matching entries with value $x_i$ is $q_i$.
+
+  Equation 2 estimates the cost $E_M$ of recording the number of exceptions $e$, their positions $B_M$ and their values. Most models require a match for more than half the values. They allow some format errors. If no model qualifies, the scorer returns a generic list.
 ][
-  #sub[Priors and interpretation]
-  A regional coordinate model pays $p_M=2$ bits beyond a fitted decimal range. A recognized header earns a discount $h_M=10$ bits in the default experiment. A hint can only help an eligible model. Latitude remains ineligible for a column of values above 400.
+  #sub[How headers affect the score]
+  For regional coordinates, the scorer adds $p_M=2$ bits to the cost of the same decimal range. If a word in the header matches an eligible model, the scorer subtracts $h_M=10$ bits by default.
 
-  These are approximate costs. The penalty omits an explicit code for endpoints. The exception proxy counts characters in a Python representation, and a hint can make the total negative. A complete decodable code would require further design. Score differences express preference, without calibrated probabilities.
+  A header cannot make a model eligible. For example, the scorer excludes latitude if all values exceed 400.
+
+  These estimates omit the cost of encoding the exact limits of a range. Equation 2 uses the number of characters in Python’s representation of each exception. The reduction for a header can make the score negative.
+
+The scores rank models but do not give the probability of a correct prediction. To recover the data, we would need a complete encoding scheme.
 ]
-#sub[When three prices start to look like a menu]
-The prices 12.41, 12.46 and 12.54 span 14 cent positions. With one occurrence of each, the fitted range costs $log 3 + 3 log 14 + log 4 = 15.01$ bits. The fixed global latitude model covers 18,001 ticks and costs 44.41 bits. The *regional* latitude model is much closer at 17.01 bits. Repeating the same three prices changes the competition again.
+#sub[How repeated prices affect the choice of model]
+The prices 12.41, 12.46 and 12.54 span 14 possible values in steps of one cent. With one of each price, the range cost $log 3 + 3 log 14 + log 4 = 15.01$ bits. At that precision, the global latitude model covered 18,001 values and cost 44.41 bits. The regional model cost 17.01 bits.
 #v(3pt)
 #import "plots.typ": prices, comparison, sweep
 #prices(data.prices)
-#note[Figure 1.][Total score for the price column as each price is repeated equally. Lower is better. At six observations the range still wins by 0.67 bits. At nine, the dictionary wins by 5.41 bits. The fitted bounds never change.]
-The dictionary could emit three prices and the range fourteen. Repetition alone cannot establish that a business permits only the observed prices.
+#note[Figure 1.][We repeated each price equally often and kept the limits fixed. With six observations, the range cost 0.67 bits less than the dictionary. With nine observations, the dictionary cost 5.41 bits less than the range.]
+The dictionary allows three prices and the range allows fourteen. The counts cannot establish which prices the business permits.
 
 #pagebreak()
-#sec(4,[Evaluation on 300 labeled columns])
-The frozen evaluation set contains 150 everyday columns and 150 deliberately tricky ones. Of these, 251 were generated and 49 came from six public datasets. We compare each prediction with the set of acceptable answers fixed for that column. Eight columns allow alternatives. All columns have equal weight, regardless of the number of examples they contain.
+#sec(4,[How often did the scorer classify the 300 columns correctly?])
+The benchmark contains 150 everyday columns and 150 tricky columns. It includes 251 synthetic columns and 49 columns from six public datasets. We gave each column equal weight, regardless of its size. We counted a prediction as correct if it matched any accepted label for that column in the benchmark. Eight columns had more than one accepted label.
 
-A *supported* column has a primary label in the scorer’s vocabulary. We separate 265 supported columns from the 35 whose primary label is `none`. This distinction matters for a generator. A plausible answer on an unsupported column can still destroy information, such as a time-zone offset.
+For 265 columns, the scorer supports the type that the benchmark lists first. The other 35 have the primary label `none`. We counted these 35 separately because a plausible type can omit details such as the offset from UTC.
 
-Datacraft selects the analyzer with the highest positive compatibility score. We mapped its generated specifications to the benchmark vocabulary. For MDL, we recorded the winning model directly, first without header hints and then with them. Neither evaluation gave credit for the quality of generated rows.
+Datacraft selects the analyzer with the highest positive compatibility score. We converted its specifications to the labels that the benchmark uses. For MDL, we recorded the model with the lowest score, first without headers and then with headers. Neither test measured the quality of the records that a generator could produce.
 #v(3pt)
 #comparison(data.subsets)
-#note[Figure 2.][Share of supported columns with an accepted answer. The numbers at right show matches for Datacraft and MDL followed by the group size. The two methods agree on all 12 digit strings. The eight disjoint rows sum to 265 columns.]
+#note[Figure 2.][The chart shows the percentage of correct predictions. The columns on the right list each method’s count and the size of each group. Both methods correctly identified all 12 columns of digit strings. Each of the 265 columns appears in one of the eight groups.]
 #cols[
-  #sub[Paired results]
-  The header-aware ranker matched 229 of 265 labels (86.4%). Of these, 227 matched the primary label and two matched an accepted alternative. Datacraft matched 152 (57.4%). The values-only ranker already matched 211 (79.6%).
+  #sub[Results for the same columns]
+  With headers, MDL identified 229 of 265 columns correctly (86.4%). It matched the primary label for 227 columns and an alternative for two. Without headers, MDL identified 211 correctly (79.6%). Datacraft identified 152 correctly (57.4%).
 
-  Comparing Datacraft with header-aware MDL, both succeeded on 147 columns and both missed 31. MDL corrected 82 misses and introduced five, for a net gain of 77. Decimal ranges and weighted choices contributed 58 of the 77 net gains.
+  Datacraft and MDL with headers both classified 147 columns correctly. Both misclassified 31 columns. MDL correctly classified 82 columns that Datacraft misclassified. It misclassified five columns that Datacraft classified correctly. Decimal ranges and weighted choices accounted for 58 of the 77 additional correct predictions.
 
-  Two regressions turned integer quantities into dictionaries. The same happened to a MAC address column and a text column. A weighted category became generic text. Such errors change which values a generator could emit.
+  MDL incorrectly selected a dictionary for two columns of integers, one of MAC addresses and one of text. It selected generic text for a weighted category. Each error changes which values a generator can produce.
 ][
-  #sub[Composition and uncertainty]
+  #sub[How the mix of cases affected the results]
   #tab((1fr,auto,auto,auto),(left,right,right,right),
-    headingcell[Subset],headingcell[Base],headingcell[Values],headingcell[Header],
-    [Everyday],[107/149],[136/149],[144/149],
-    [Tricky],[45/116],[75/116],[85/116],
+    headingcell[Subset],headingcell[Datacraft],headingcell[No header],headingcell[Header],
+    [Everyday],[107 of 149],[136 of 149],[144 of 149],
+    [Tricky],[45 of 116],[75 of 116],[85 of 116],
     table.hline(stroke:0.5pt+gridline),
-    [Generated],[139/219],[175/219],[191/219],
-    [Public],[13/46],[36/46],[38/46])
-  #note[Table 1.][Accepted answers by difficulty and by origin. Each pair of rows partitions the same 265 columns.]
+    [Synthetic],[139 of 219],[175 of 219],[191 of 219],
+    [Public],[13 of 46],[36 of 46],[38 of 46])
+  #note[Table 1.][The last two columns show how often MDL classified columns correctly. The first two rows group the 265 columns by difficulty and the last two group them by source.]
 
-  We resampled whole cases within each difficulty group to preserve related columns. The middle 95% of 10,000 paired bootstrap differences ran from +20.0 to +38.8 percentage points around the observed +29.1. This describes sensitivity to the mix of cases in this benchmark. It gives no guarantee for new sources.
+  MDL with headers improved on Datacraft by 29.1 percentage points. We drew 10,000 bootstrap samples, keeping everyday and tricky cases in separate groups. We sampled whole cases to keep related columns together.
+
+  The middle 95% of the differences in accuracy ranged from +20.0 to +38.8 percentage points. This interval describes how the results varied with the mix of cases. It cannot predict performance on new sources.
 ]
 #pagebreak()
-#sec([4.1],[How much should a field name count?])
-With all values held fixed, enabling the 10-bit discount changed exactly 18 of 300 predictions. Ten latitudes and eight longitudes moved from decimal ranges to the correct coordinate axis. Coordinate recognition rose from 1 of 24 to 19 of 24.
+#sec([4.1],[How much weight should a header have?])
+We kept all values fixed and reduced the score by 10 bits for models that matched the header. This changed 18 of 300 predictions. Without headers, MDL classified ten latitudes and eight longitudes as decimal ranges. With headers, MDL identified all 18 correctly. The number of correct predictions for coordinates increased from 1 of 24 to 19 of 24.
 
-To test the opposite failure, we replaced each of the 46 decimal-range headers with `long`, a token the scorer associates with longitude. We kept every value and every accepted label fixed. This deliberately adversarial substitution measures sensitivity. It does not estimate the frequency of misleading headers in ordinary exports.
+We then tested the effect of a misleading header. We renamed all 46 decimal columns `long`, which the scorer interprets as longitude. The values and accepted labels stayed the same. We did not estimate how often misleading headers occur in ordinary exports.
 
-A column containing a decimal outside the longitude bounds is ineligible for that model. The remaining columns test whether a header can override an equally good numerical explanation.
+If any decimal value lies outside the range for longitude, the scorer excludes longitude regardless of the header.
 #v(3pt)
 #sweep(data.sweep)
-#note[Figure 3.][Accepted answers under eight header discounts. The horizontal axis lists the settings tested at equal spacing. The two decimal series overlap through two bits. Under the misleading header, 41 columns switch to longitude. One permits that alternative, leaving 40 newly incorrect answers.]
+#note[Figure 3.][We tested eight score reductions. The horizontal axis gives each setting the same space. The two lines for decimals overlap through two bits. With the header `long`, MDL classified 41 columns as longitude. Only one of those columns had longitude as an accepted label, so the change caused 40 errors.]
 #cols[
-  #sub[The two-bit boundary]
-  For the same fitted tick range, the regional coordinate score minus the decimal score is $2 - h$ bits when only the coordinate matches the header. At two bits the models tie. The implementation breaks equal scores by label order, which favors `float_range` over `geo.long`.
+  #sub[Why two bits matter]
+  Suppose the decimal and regional models fit the same range. Only the regional model matches the header. Let $h$ be the reduction for that match. The regional score equals the decimal score plus $2 - h$ bits.
 
-  At three bits the preference reverses. Every tested setting from three to forty bits returned 229 accepted answers on supported columns with the original headers. A flat response cannot justify ten bits as an optimum. More observations do not resolve two identical fitted ranges.
+At two bits, the scores are equal. The scorer selects `float_range` because it comes before `geo.long` in alphabetical order.
 
-  A useful next test would hold out entire tables and ask whether a neighboring coordinate resolves the choice. Decoy pairs of temperatures would test the cost of that extra context #cite(8).
+  At three bits, the regional model had the lower score. With the original headers, MDL made 229 correct predictions at each tested setting from three through forty bits. Ten bits gave no advantage. More observations cannot distinguish identical ranges.
+
+  A test on new tables could check whether an adjacent longitude column helps identify latitude. Pairs of temperatures could show how often that rule causes errors #cite(8).
 ][
-  #sub[The cost of always answering]
-  Among the 35 columns labeled `none`, MDL returned 21 generic lists, seven integer ranges, six weighted dictionaries and one decimal range. One answer was an allowed alternative. None was an explicit abstention.
+  #sub[When the scorer cannot represent a type]
+  MDL never returned `none` for the 35 columns with that label. It returned 21 generic lists, seven integer ranges, six weighted dictionaries and one decimal range. One prediction matched an accepted alternative.
 
   #tab((1fr,auto,auto,auto),(left,right,right,right),
     headingcell[Method],headingcell[265],headingcell[35],headingcell[300],
     [Datacraft],[152],[1],[153],
-    [MDL, values],[211],[1],[212],
-    [MDL, headers],[229],[1],[230],
+    [MDL without headers],[211],[1],[212],
+    [MDL with headers],[229],[1],[230],
     table.hline(stroke:0.5pt+gridline),
-    [Forest, synthetic],[200],[2],[202],
-    [Forest, five-fold],[215],[22],[237])
-  #note[Table 2.][Accepted counts on supported, unsupported and all columns. Both forest results are archived. One trained on a separate synthetic set. The other trained on four folds of this corpus and predicted the fifth, rotating through all folds.]
+    [Random forest, synthetic],[200],[2],[202],
+    [Random forest, five folds],[215],[22],[237])
+  #note[Table 2.][The counts show how many predictions were correct for supported, unsupported and all columns. We used archived results for both random forests. The first experiment used separate synthetic data for training. In the second, each of five groups served as the test set in turn. The other four formed the training set.]
 
-  Across all 300, the five-fold random forest overtakes header-aware MDL. Related cases can cross folds, so the comparison does not establish a general winner.
+  Across 300 columns, the second forest made 237 correct predictions and MDL with headers made 230. Related cases in both sets could favor the forest.
 ]
 
 #pagebreak()
-#sec(5,[From a private analysis to a public profile])
-The release experiment asks a different question. Can the adapter generate a useful field while the profile withholds all names, even under an uninformative header? We evaluate a narrow policy against accidental copying by a trusted local application. We assume the generator receives only the approved profile and has no other access to the source.
+#sec(5,[What can the generator copy from a profile?])
+We tested whether a generator could produce useful records without copying names, even when the header gave no clue about them. We assumed that a trusted local application could copy values by mistake. The adapter received only the protected profile. Datacraft received the adapter’s specification and had no access to the original table.
 
 #cols[
-  #sub[An explicit permission to generate]
-  The prototype examines each flat field as it reads a row. At least one nonempty value must be present. Every such value must match a hyphenated hexadecimal UUID layout. Missing keys, nulls and empty strings add no evidence. A single conflicting value disqualifies the field.
+  #sub[How fieldinfer checks a field]
+  The prototype reads flat records one row at a time. It ignores missing keys, nulls and empty strings. Each field needs at least one remaining value to qualify. All remaining values must match the UUID format, which uses hexadecimal digits and hyphens. One value in the wrong format disqualifies the field.
 
-  The engine assigns IDs in order of first appearance. The public profile contains a version, protection level, completeness flag and field descriptors. The optional explanation uses fixed reason codes. The original keys, values and fitted bounds stay inside the application.
+  The prototype assigns IDs to fields as they first appear. The protected profile lists the version, protection level, completeness flag and a description of each field. The optional explanation uses fixed codes. The profile excludes original keys and values. It also excludes any limits that a model fits to the data.
 ][
-  #sub[What the adapter can execute]
-  The adapter validates the version, field IDs and actions. It constructs a new UUID version 4 generator from a fixed configuration for each approved field. It skips withheld fields, ignores annotations and rejects unsupported instructions. If nothing qualifies, it returns an explicit error.
+  #sub[How the adapter uses the profile]
+  The adapter checks the version, field IDs and actions. For each approved field, it creates a generator for version 4 UUIDs with fixed settings. It skips fields with the action `withhold`, ignores annotations and rejects instructions that it does not support. If no field qualifies, the adapter returns an error.
 
-  The design separates type evidence from permission. A column can have a convincing type and still be unsuitable for release. Conversely, a field whose type is unknown needs no sensitive-data classification for the policy to block reuse.
+  The type alone does not authorize the adapter to use a field. For example, the profile can specify `withhold` for a UUID. The prototype also withholds fields of unknown type. The prototype can prevent copying even when it cannot identify personal information.
 ]
 #v(4pt)
 #block(inset:(x:10pt,y:8pt),fill:rgb("#f3f7f7"),width:100%)[
- #label[Profile fields] #h(10pt) `f1   uuid      generate` #h(9pt) `f2   unknown   withhold` #h(9pt) `f3   unknown   withhold`
+ #small([Profile fields],color:teal) #h(10pt) `f1   uuid      generate` #h(9pt) `f2   unknown   withhold` #h(9pt) `f3   unknown   withhold`
  #v(3pt)
- #label[Datacraft spec] #h(6pt) `{"f1": {"type": "uuid", "config": {"variant": 4}}}`
+ #small([Datacraft spec],color:teal) #h(6pt) `{"f1": {"type": "uuid", "config": {"variant": 4}}}`
 ]
-#sub[Positive control and protected round trip]
-We used three fabricated records, each containing an event UUID, an invented name and an invalid Social Security number with a `000` prefix #cite(11). We repeated the experiment after replacing `full_name` with `col_7`. We searched both the original Datacraft spec and the protected profile plus translated spec for the six planted strings. For each protected run we then asked Datacraft to generate 10,000 rows using seed 413.
+#sub[Which values did the specifications contain?]
+We created three records. Each had an event UUID, a fictional name and an invalid Social Security number with a `000` prefix #cite(11). We ran the test with `full_name` as the header and repeated it with `col_7`.
+
+We searched for the three names and three numbers in the original Datacraft specification, the protected profile and the specification that the adapter produced. In each run, Datacraft generated 10,000 rows from the adapter’s specification with seed 413.
 #v(2pt)
 #tab((1fr,1fr,1.08fr,1.02fr,1.13fr),(left,center,center,center,center),
-  headingcell[Name header],headingcell[Original spec\ strings found],headingcell[Protected output\ strings found],headingcell[Fields\ generated],headingcell[Fresh UUIDs\ per run],
-  [`full_name`],[6 / 6],[0 / 6],[1 / 3],[10,000 / 10,000],
-  [`col_7`],[6 / 6],[0 / 6],[1 / 3],[10,000 / 10,000])
-#note[Table 3.][Each generated row had exactly one field. Each identifier parsed as a version 4 UUID, differed from the inputs and was unique within its run. The repeated seed makes the two runs dependent.]
+  headingcell[Name header],headingcell[Strings in the\ original spec],headingcell[Strings in the\ protected output],headingcell[Fields in\ each row],headingcell[New UUIDs\ per run],
+  [`full_name`],[6 of 6],[0 of 6],[1 of 3],[10,000 of 10,000],
+  [`col_7`],[6 of 6],[0 of 6],[1 of 3],[10,000 of 10,000])
+#note[Table 3.][Each row contained one version 4 UUID. All UUIDs differed from the originals and were unique within each run. We used the same seed twice, so the two runs were dependent.]
 #cols[
-  #sub[What this check establishes]
-  The original lists provide a positive control for our literal search. The protected result retained the ability to test identifier syntax and uniqueness. It lost two of three fields, their names and their distributions. It cannot test a workflow that requires a customer name.
+  #sub[Which tests could still run?]
+  The original specification contained all six strings, which confirmed that our search could detect them. We could test the format and uniqueness of the new IDs. The new records omitted the other two fields, including their names and distributions. A test that requires a customer name could no longer run.
 
-  A separate integration test placed two UUIDs among five private fields. The generated rows contained only `f2` and `f6`. All 20,000 identifiers were distinct.
+  In a separate test, we put two UUID fields among five private fields. The output contained only `f2` and `f6`. All 20,000 IDs were distinct.
 ][
-  #sub[What remains observable]
-  Field order, the number of fields, and whether a column passed a format check remain visible. A single changed value can turn `generate` into `withhold`. The profile therefore reveals information about the input even when it copies no literals.
+  #sub[What does the profile reveal?]
+  The profile shows the number and order of fields and which fields matched the format. One change to a value can change the action from `generate` to `withhold`.
 
-  The experiment measures direct reuse. It supplies no differential privacy guarantee and no estimate of linkage risk. Those questions require a separate release assessment #cite(10).
+  We checked for direct copies of values. We did not establish differential privacy or estimate the risk of linking a new record to an original record. Both questions require a separate assessment #cite(10).
 ]
 #pagebreak()
 #sec(6,[Discussion and reproducibility])
 #cols[
-  #sub[Where the method helps]
-  A common score shows why models disagree. In the price example a dictionary gains when its fixed cost can be shared across repeated observations. In the coordinate example an apparently decisive result depends on a header. An analyst should see that distinction when reviewing a model privately.
+  #sub[How to interpret the scores]
+  In the price example, we counted the fixed cost of the dictionary once. Each repetition reduced that cost per observation. In the coordinate example, the header determined which of two models had the lower score. An analyst can check each part of the score before approving a field for release.
 
-  The result also exposes a weakness of the score. A generic text fallback is an answer even when the model family cannot express the input. Future evaluations should report the fraction of columns answered, accuracy among those answered and the rate of invalid generated records. A useful abstention rule must be chosen on separate data.
+  The scorer can return a generic list even when no model fits. Future studies should measure how often the scorer assigns a type and how often that type is correct. They should also measure the fraction of invalid records that the generator produces. We need separate data to choose when the scorer should return `none`.
 ][
   #sub[Limits of the evidence]
-  This corpus mixes crafted cases and small public excerpts. Columns from one source can be related. Label alternatives encode judgment, and an accepted label says little about whether generated data preserve precision, missingness or valid combinations across fields.
+  The benchmark combines synthetic cases with small public samples. Columns from the same source can be related. Choosing which alternative labels to accept requires judgment. A correct label tells us little about how well generated records preserve precision, missing values or valid combinations of fields.
 
-  A stronger comparison would hold out sources, vary only one scoring component at a time and assess generation on those same columns. The next experiment should connect the ranker to the release policy, then measure which inferred constraints survive generation.
+  A future study could reserve entire sources for testing. It could vary one part of the score at a time and test the generator on the same columns. The next step is to apply the disclosure policy to the MDL results. We can then measure which constraints the generated records satisfy.
 ]
 #sub[Conclusion]
-The strongest reason to keep ranking and release separate is the dictionary model. It can win precisely because it memorizes a small set of values. That result can help an analyst recognize a category, but the generator still needs permission to reproduce its members.
-#sub[Reproduction record]
+A dictionary can have the lowest score because it stores a few values that occur often. An analyst can use that result to identify a category. The generator still needs permission to copy the values in that category.
+#sub[How we ran the experiments]
 #block(above:3pt,below:8pt)[
   #set text(size:10.5pt)
   #set par(leading:0.47em,spacing:6pt)
-  *Software.* Python 3.12.3 on Linux x86-64, UTC. Datacraft 0.14.0 at `a97e05c` supplies the original scorer and research code. The installed fieldinfer 0.1.0 core and adapter correspond to `463ba7d`. We reran five rule-based methods and matched their archived totals. Forest results use the original 200-tree experiments. Bootstrap sampling used seed 413 and drew 22 everyday and 40 tricky cases with replacement within their groups.
+  We ran Python 3.12.3 on Linux x86-64 and used UTC. We used the original scorer and the research code from Datacraft 0.14.0 at `a97e05c`. We installed the fieldinfer 0.1.0 library and adapter from `463ba7d`. We reran five rule-based methods and reproduced their archived totals. We used the archived results for random forests with 200 trees each. With seed 413, we drew 22 everyday cases and 40 tricky cases per bootstrap sample, with replacement within each group.
 
-  *Data.* The six public sources are #link("https://allisonhorst.github.io/palmerpenguins/")[Palmer Penguins], #link("https://doi.org/10.24432/C56S3T")[UCI Wine Quality], #link("https://ourairports.com/data/")[OurAirports], the #link("https://www2.census.gov/geo/docs/reference/codes2020/national_state2020.txt")[US Census Bureau], #link("https://www.weather.gov/media/okx/Climate/CentralPark/nycnormals.pdf")[NOAA’s National Weather Service] and the #link("https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=m&n=pet&s=rwtc")[US Energy Information Administration]. The analysis script checks the frozen corpus digest before use. The accompanying aggregate file supports figure regeneration without the locally held source columns. The corpus itself is outside the distribution, so independent replication requires access to that file.
+  We used six public sources, including #link("https://allisonhorst.github.io/palmerpenguins/")[Palmer Penguins], #link("https://doi.org/10.24432/C56S3T")[UCI Wine Quality] and #link("https://ourairports.com/data/")[OurAirports]. The other sources were the #link("https://www2.census.gov/geo/docs/reference/codes2020/national_state2020.txt")[US Census Bureau], #link("https://www.weather.gov/media/okx/Climate/CentralPark/nycnormals.pdf")[NOAA’s National Weather Service] and the #link("https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=m&n=pet&s=rwtc")[US Energy Information Administration].
 
-  *Analysis artifacts.* The script `analyze.py` produces `results.json`. The Typst manuscript reads that file to draw the three figures. The archive contributes the forest comparisons in Table 2. The study did not train or evaluate the published systems cited in Section 2.
+  To repeat the analysis, you need the local file of sample columns. The distribution omits this file. The script `analyze.py` checks the SHA-256 digest of the sample file and writes the results to `results.json`. Typst uses these totals to draw all three figures without the original columns. We did not train or evaluate the systems that Section 2 describes.
 ]
+
 #sub[References]
 #let refentry(i,authors,title,pub,url) = block(above:6pt,below:6pt,grid(columns:(20pt,1fr),
   small("["+str(i)+"]",color:teal,weight:"bold",size:8.1pt),
