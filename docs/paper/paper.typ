@@ -226,19 +226,24 @@ Figure 3 shows how accuracy changed as we varied the adjustment for a matching f
   The second forest classified 237 of 300 columns correctly, compared with 230 for MDL with field names. Related cases in the training and test sets may have helped the forest.
 ]
 #pagebreak()
-#sec(5,[What can the generator copy from a profile?])
-We tested whether a generator could produce useful records without copying names, even when the header gave no clue about them. We assumed that a trusted local application could copy values by mistake. The adapter received only the protected profile. Datacraft received the adapter’s specification and had no access to the original table.
+#sec(5,[What can we generate without the original values?])
+Suppose we want to test whether each event in a store’s order history has a unique identifier. We need realistic identifiers for this test. We can omit customer names and identification numbers.
 
+For our second question, we tested a separate Python prototype called fieldinfer. We assumed that a trusted application could copy sensitive values by mistake. In this test, fieldinfer read the original records. It produced a _profile_, a description of the fields that omitted their original names and values.
 #cols[
-  #sub[How fieldinfer checks a field]
-  The prototype reads flat records one row at a time. It ignores missing keys, nulls and empty strings. Each field needs at least one remaining value to qualify. All remaining values must match the UUID format, which uses hexadecimal digits and hyphens. One value in the wrong format disqualifies the field.
+  #sub[What did we keep?]
+  The prototype reads one flat record at a time. It assigns each field an identifier such as `f1` in the order that the fields first appear. It skips missing fields, nulls and empty strings.
 
-  The prototype assigns IDs to fields as they first appear. The protected profile lists the version, protection level, completeness flag and a description of each field. The optional explanation uses fixed codes. The profile excludes original keys and values. It also excludes any limits that a model fits to the data.
+  To qualify as a UUID, a field must have at least one remaining value. Every remaining value must follow the UUID pattern of hexadecimal digits and hyphens.
+
+  The profile lists each field’s type and an action. It also includes a version, a protection level and a flag that indicates completeness. Optional explanations use fixed codes. The profile omits any limits that we estimate from the data.
 ][
-  #sub[How the adapter uses the profile]
-  The adapter checks the version, field IDs and actions. For each approved field, it creates a generator for version 4 UUIDs with fixed settings. It skips fields with the action `withhold`, ignores annotations and rejects instructions that it does not support. If no field qualifies, the adapter returns an error.
+  #sub[How did Datacraft use the profile?]
+  An adapter translates the profile into a specification that tells Datacraft which fields to generate. The adapter checks the version, field identifiers and actions. It ignores annotations and rejects unsupported instructions.
 
-  The type alone does not authorize the adapter to use a field. For example, the profile can specify `withhold` for a UUID. The prototype also withholds fields of unknown type. The prototype can prevent copying even when it cannot identify personal information.
+  The adapter includes a field only if its type is `uuid` and its action is `generate`. It uses fixed settings for version 4 UUIDs. The action `withhold` excludes a field even if it contains UUIDs. If no field qualifies, the adapter returns an error.
+
+  In the example below, fieldinfer recognized only the first field. Datacraft received instructions for that field alone.
 ]
 #v(4pt)
 #block(inset:(x:10pt,y:8pt),fill:rgb("#f3f7f7"),width:100%)[
@@ -246,51 +251,55 @@ We tested whether a generator could produce useful records without copying names
  #v(3pt)
  #small([Datacraft spec],color:teal) #h(6pt) `{"f1": {"type": "uuid", "config": {"variant": 4}}}`
 ]
-#sub[Which values did the specifications contain?]
-We created three records. Each had an event UUID, a fictional name and an invalid Social Security number with a `000` prefix #cite(11). We ran the test with `full_name` as the header and repeated it with `col_7`.
+#sub[Did any names or identification numbers appear in the output?]
+We created three records, each with an event UUID, a fictional name and an invalid Social Security number that began with `000` #cite(11). We called the name field `full_name`, then repeated the test with `col_7`.
 
-We searched for the three names and three numbers in the original Datacraft specification, the protected profile and the specification that the adapter produced. In each run, Datacraft generated 10,000 rows from the adapter’s specification with seed 413.
+First, we asked Datacraft to infer a specification directly from the records. We searched it for the three names and three numbers. We repeated the search on the profile and the adapter’s specification. In each run, Datacraft generated 10,000 records from the adapter’s specification with seed 413.
 #v(2pt)
 #tab((1fr,1fr,1.08fr,1.02fr,1.13fr),(left,center,center,center,center),
-  headingcell[Name header],headingcell[Strings in the\ original spec],headingcell[Strings in the\ protected output],headingcell[Fields in\ each row],headingcell[New UUIDs\ per run],
+  headingcell[Field name],headingcell[Matches in the\ original spec],headingcell[Matches in the\ profile or new spec],headingcell[Fields per\ record],headingcell[New UUIDs\ per run],
   [`full_name`],[6 of 6],[0 of 6],[1 of 3],[10,000 of 10,000],
   [`col_7`],[6 of 6],[0 of 6],[1 of 3],[10,000 of 10,000])
-#note[Table 3.][Each row contained one version 4 UUID. All UUIDs differed from the originals and were unique within each run. We used the same seed twice, so the two runs were dependent.]
+#note[Table 3.][The original specification contained all six values. Neither the profile nor the adapter’s specification contained any of them. Each record contained one new version 4 UUID. We used the same seed twice, so the runs were dependent.]
 #cols[
-  #sub[Which tests could still run?]
-  The original specification contained all six strings, which confirmed that our search could detect them. We could test the format and uniqueness of the new IDs. The new records omitted the other two fields, including their names and distributions. A test that requires a customer name could no longer run.
+  #sub[Which tests could we run?]
+  We could still test the format and uniqueness of event identifiers. All 10,000 UUIDs in each run differed from one another and from the originals. We could no longer test names or how often they occurred.
 
-  In a separate test, we put two UUID fields among five private fields. The output contained only `f2` and `f6`. All 20,000 IDs were distinct.
+  In a separate test, we placed two UUID fields among five private fields. Datacraft produced only `f2` and `f6`. All 20,000 UUIDs were distinct.
 ][
-  #sub[What does the profile reveal?]
-  The profile shows the number and order of fields and which fields matched the format. One change to a value can change the action from `generate` to `withhold`.
+  #sub[What could someone still learn?]
+  The profile reveals the number and order of fields and which ones matched the UUID format. Changing one value can change the action from `generate` to `withhold`.
 
-  We checked for direct copies of values. We did not establish differential privacy or estimate the risk of linking a new record to an original record. Both questions require a separate assessment #cite(10).
+  We checked for direct copies. We did not establish differential privacy or estimate the risk of linking a new record to an original record #cite(10).
 ]
 #pagebreak()
 #sec(6,[Discussion and reproducibility])
 #cols[
-  #sub[How to interpret the scores]
-  In the price example, we counted the fixed cost of the dictionary once. Each repetition reduced that cost per observation. In the coordinate example, the header determined which of two models had the lower score. An analyst can check each part of the score before approving a field for release.
+  #sub[What can we infer from the values?]
+  As the same prices recurred, the cost of listing them once mattered less. We still needed the store’s pricing rules to decide whether to allow a new price.
 
-  The scorer can return a generic list even when no model fits. Future studies should measure how often the scorer assigns a type and how often that type is correct. They should also measure the fraction of invalid records that the generator produces. We need separate data to choose when the scorer should return `none`.
+  Could a nearby longitude field help us identify latitude? We could test that idea on new tables and use pairs of temperatures to check for errors.
+
+  Our method returns a generic list when no model qualifies. With separate data, we could decide when to return `none`. We could then measure how often we assign a type and how often we get it right.
 ][
-  #sub[Limits of the evidence]
-  The benchmark combines synthetic cases with small public samples. Columns from the same source can be related. Choosing which alternative labels to accept requires judgment. A correct label tells us little about how well generated records preserve precision, missing values or valid combinations of fields.
+  #sub[What did the experiments leave open?]
+  We used synthetic examples and small public samples. Related columns may share patterns. We chose which alternative labels to accept. A new study could reserve entire sources for testing and vary one part of the score at a time.
 
-  A future study could reserve entire sources for testing. It could vary one part of the score at a time and test the generator on the same columns. The next step is to apply the disclosure policy to the MDL results. We can then measure which constraints the generated records satisfy.
+  A correct type alone tells us little about whether new records preserve precision, missing values or valid combinations of fields. We tested fieldinfer separately from MDL.
+
+  We could next create profiles from MDL predictions, check which constraints the records satisfy and count how often Datacraft produces invalid records.
 ]
 #sub[Conclusion]
-A dictionary can have the lowest score because it stores a few values that occur often. An analyst can use that result to identify a category. The generator still needs permission to copy the values in that category.
+Estimating the cost in bits gave us a common way to compare types. Field names corrected 18 errors where decimal ranges and coordinates fit the same values. The separate UUID test showed that we could preserve the format of an identifier without retaining its value.
 #sub[How we ran the experiments]
 #block(above:3pt,below:8pt)[
   #set text(size:10.5pt)
   #set par(leading:0.47em,spacing:6pt)
-  We ran Python 3.12.3 on Linux x86-64 and used UTC. We used the original scorer and the research code from Datacraft 0.14.0 at `a97e05c`. We installed the fieldinfer 0.1.0 library and adapter from `463ba7d`. We reran five rule-based methods and reproduced their archived totals. We used the archived results for random forests with 200 trees each. With seed 413, we drew 22 everyday cases and 40 tricky cases per bootstrap sample, with replacement within each group.
+  We ran Python 3.12.3 on Linux x86-64 and used UTC. We used the existing method and the MDL implementation from Datacraft 0.14.0 at `a97e05c`. We installed the fieldinfer 0.1.0 library and adapter from `463ba7d`. We reran five rule-based methods and reproduced their archived totals. We used the archived results for random forests with 200 trees each. We set the seed to 413. For each bootstrap sample, we drew 22 everyday cases and 40 difficult cases with replacement within each group.
 
   We used six public sources, including #link("https://allisonhorst.github.io/palmerpenguins/")[Palmer Penguins], #link("https://doi.org/10.24432/C56S3T")[UCI Wine Quality] and #link("https://ourairports.com/data/")[OurAirports]. The other sources were the #link("https://www2.census.gov/geo/docs/reference/codes2020/national_state2020.txt")[US Census Bureau], #link("https://www.weather.gov/media/okx/Climate/CentralPark/nycnormals.pdf")[NOAA’s National Weather Service] and the #link("https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=m&n=pet&s=rwtc")[US Energy Information Administration].
 
-  To repeat the analysis, you need the local file of sample columns. The distribution omits this file. The script `analyze.py` checks the SHA-256 digest of the sample file and writes the results to `results.json`. Typst uses these totals to draw all three figures without the original columns. We did not train or evaluate the systems that Section 2 describes.
+  To repeat the analysis, you need the local file of sample columns. We excluded it from the distribution. The script `analyze.py` checks the SHA-256 digest of the sample file and writes the results to `results.json`. Typst uses these totals to draw all three figures without the original columns. We did not compare accuracy with the systems in Section 2.
 ]
 
 #sub[References]
@@ -299,7 +308,7 @@ A dictionary can have the lowest score because it stores a few values that occur
   [#authors #link(url,text(fill:teal,title)) #pub]))
 #block(above:2pt)[
   #set text(size:10.35pt)
-  #set par(justify:false,leading:0.46em,spacing:5pt)
+  #set par(justify:false,leading:0.44em,spacing:5pt)
   #cols[
     #refentry(1,[J. Rissanen.],[Modeling by shortest data description.],[_Automatica_ 14(5), 465–471, 1978.],"https://doi.org/10.1016/0005-1098(78)90005-5")
 
