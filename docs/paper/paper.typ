@@ -54,15 +54,18 @@
 #small([fieldinfer project #h(6pt) · #h(6pt) Research study],size:9.5pt,weight:"medium")
 #v(4pt)
 #block(stroke:(left:2.3pt+teal),inset:(left:12pt,y:2pt),above:6pt,below:10pt)[
-  #set text(size:11.4pt)
+  #set text(size:10.2pt)
+  #set par(leading:0.41em,spacing:0.58em)
   #small([ABSTRACT],weight:"medium",color:teal) #h(3pt)
-  A generator can identify a column of names correctly and still copy those names into test records. We measured how often a scorer identified column types correctly. We also tested which values a separate prototype let a generator copy.
+  A value such as `42.15` could represent a temperature, a price, or a geographic coordinate. Its representation alone provides little evidence of its intended use. The other values in the same field, along with the field’s name, can help distinguish these possibilities.
 
-  Our scorer used minimum description length (MDL) to compare models. With headers, it correctly classified 229 of 265 columns with supported types (86.4%). Datacraft correctly classified 152 (57.4%). Headers helped the scorer classify 18 more columns correctly. All 18 contained coordinates.
+  We propose a method for inferring data types from example records using the principle of minimum description length (MDL). The method considers primitive types, such as integers, floating-point numbers and strings, alongside structured types, such as dates, geographic coordinates and universally unique identifiers (UUIDs).
 
-  When we renamed 46 decimal columns `long`, the scorer made 40 errors. The scorer also assigned a type to each of the 35 columns without a supported type.
+  For each candidate type, we estimate how many bits are needed to describe the type, its parameters and the observed values. The estimate includes the cost of encoding values that do not fit the proposed type. This provides a common unit of comparison across different types. We incorporate contextual evidence, such as field names, by adjusting the estimated cost.
 
-  In a separate test with three records, the prototype allowed only universally unique identifiers (UUIDs). It withheld all six strings that represented names and identification numbers. Datacraft generated 10,000 distinct UUIDs that differed from the originals.
+  We evaluated the method on 300 columns from synthetic and public datasets. Among the 265 columns with supported types, our method correctly classified 86.4%, compared with 57.4% for Datacraft’s existing scoring method. Without field names, accuracy was 79.6%.
+
+  The results suggest that the information needed to describe a field provides a useful measure of how well a proposed type explains its contents. They also reveal the limits of inference when different types can explain the same observations equally well.
 ]
 #cols[
   #sec(1,[The problem])
