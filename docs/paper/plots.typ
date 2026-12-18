@@ -24,7 +24,7 @@
       dot(px(i),py(r.at(col)),color,sq:col==2)
     }
   }
-  #at(398,py(rows.last().at(1))-5,txt("Fitted range",color:teal,bold:true))
+  #at(398,py(rows.last().at(1))-5,txt("Decimal range",color:teal,bold:true))
   #at(398,py(rows.last().at(2))-5,txt("Dictionary",color:orange,bold:true))
   #centerlab(211,130,txt("Observations",bold:true),w:150)
 ]
@@ -33,11 +33,11 @@
   #let x(v) = left+2.35*v
   #let entry(i)=42+i*21
   #let names=("Decimal ranges","Weighted choices","Coordinates","Text or opaque IDs","Integer ranges","Digit strings","Dates and times","UUID, IPv4, MAC")
-  #at(0,0,txt("Column type",bold:true))
+  #at(0,0,txt("Field type",bold:true))
   #dot(136,5,muted,sq:true)
   #at(144,0,txt("Datacraft",bold:true))
   #dot(214,5,teal)
-  #at(222,0,txt("MDL with headers",color:teal,bold:true))
+  #at(222,0,txt("MDL with field names",color:teal,bold:true))
   #centerlab(408,0,txt("Datacraft",bold:true),w:57)
   #centerlab(449,0,txt("MDL",color:teal,bold:true))
   #centerlab(486,0,txt("Total",bold:true),w:32)
@@ -50,7 +50,8 @@
     let a=x(100*b/n)
     let z=x(100*m/n)
     let y=entry(i)
-    at(0,y - 5,txt(name,color:ink,sz:9pt))
+    let label = if name == "Weighted choices" {"Dictionaries"} else if name == "Text or opaque IDs" {"Text or identifiers"} else {name}
+    at(0,y - 5,txt(label,color:ink,sz:9pt))
     segment(a,y,z,y,teal,thick:1.3pt)
     dot(a,y,muted,sq:true)
     dot(z,y,teal)
@@ -76,11 +77,11 @@
       dot(px(i),y,color,sq:col==4)
     }
   }
-  #at(357,14,txt("Decimals, original headers",bold:true))
+  #at(357,14,txt("Decimals, original names",bold:true))
   #at(357,26,txt("46 of 46 correct"))
-  #at(357,43,txt("Coordinates, original headers",color:teal,bold:true))
+  #at(357,43,txt("Coordinates, original names",color:teal,bold:true))
   #at(357,55,txt("19 of 24 correct",color:teal))
   #at(357,128,txt("Decimals, renamed “long”",color:orange,bold:true))
   #at(357,140,txt("6 of 46 correct",color:orange))
-  #centerlab(192,175,txt("Reduction in score for a matching header (bits)",bold:true),w:290)
+  #centerlab(192,175,txt("Adjustment for a matching field name (bits)",bold:true),w:290)
 ]

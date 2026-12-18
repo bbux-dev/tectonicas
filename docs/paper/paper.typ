@@ -157,73 +157,74 @@ All three prices could also represent latitudes. At two decimal places, a model 
 #sub[Limits of the estimate]
 We use these scores to rank models. The estimates omit the cost of recording the exact limits of a range. The adjustment for a field name can even make a score negative. To reconstruct the observations, we would need a complete encoding scheme. A score of 15 bits tells us how the range compares with the other models. It does not tell us how likely we are to have identified the correct type.
 #pagebreak()
-#sec(4,[How often did the scorer classify the 300 columns correctly?])
-The benchmark contains 150 everyday columns and 150 tricky columns. It includes 251 synthetic columns and 49 columns from six public datasets. We gave each column equal weight, regardless of its size. We counted a prediction as correct if it matched any accepted label for that column in the benchmark. Eight columns had more than one accepted label.
+#sec(4,[How accurately did we infer field types?])
+We tested 300 columns. Each column contained the values of one field. We used 251 synthetic columns and 49 columns from six public datasets. Half represented everyday cases. The other half included challenges such as temperatures that fell within the range of latitudes.
 
-For 265 columns, the scorer supports the type that the benchmark lists first. The other 35 have the primary label `none`. We counted these 35 separately because a plausible type can omit details such as the offset from UTC.
+The benchmark specified a primary type for each column before we ran either method. For 265 columns, our method supported the primary type. We counted the other 35 columns separately. Their primary label, `none`, indicated that no available type preserved a necessary detail, such as a time zone offset.
 
-Datacraft selects the analyzer with the highest positive compatibility score. We converted its specifications to the labels that the benchmark uses. For MDL, we recorded the model with the lowest score, first without headers and then with headers. Neither test measured the quality of the records that a generator could produce.
-#v(3pt)
+Datacraft chose the type with the highest positive score. We converted its output to the labels in the benchmark. We chose the lowest MDL score, first without field names and then with them. Each column counted equally. For eight columns, we accepted more than one label.
+#v(8pt)
 #comparison(data.subsets)
-#note[Figure 2.][The chart shows the percentage of correct predictions. The columns on the right list each method’s count and the size of each group. Both methods correctly identified all 12 columns of digit strings. Each of the 265 columns appears in one of the eight groups.]
+#note[Figure 2.][Each point shows the percentage of correct predictions for one group of columns. The numbers on the right give the counts. The points coincide for digit strings because both methods identified all 12 columns correctly.]
 #cols[
-  #sub[Results for the same columns]
-  With headers, MDL identified 229 of 265 columns correctly (86.4%). It matched the primary label for 227 columns and an alternative for two. Without headers, MDL identified 211 correctly (79.6%). Datacraft identified 152 correctly (57.4%).
+  #sub[Where did the methods differ?]
+  With field names, MDL correctly classified 229 of the 265 columns with supported types (86.4%). It matched the primary label for 227 and an alternative for two. Without field names, MDL classified 211 correctly (79.6%). Datacraft classified 152 correctly (57.4%).
 
-  Datacraft and MDL with headers both classified 147 columns correctly. Both misclassified 31 columns. MDL correctly classified 82 columns that Datacraft misclassified. It misclassified five columns that Datacraft classified correctly. Decimal ranges and weighted choices accounted for 58 of the 77 additional correct predictions.
+  Datacraft and MDL with field names agreed on 147 correct predictions. Both missed 31 columns. MDL identified 82 columns that Datacraft missed.
 
-  MDL incorrectly selected a dictionary for two columns of integers, one of MAC addresses and one of text. It selected generic text for a weighted category. Each error changes which values a generator can produce.
+  Datacraft correctly classified five columns that MDL missed. MDL chose a dictionary for two columns of integers, one of MAC addresses and one of text. It chose a generic list for a field that required a dictionary.
+
+Overall, MDL made 77 more correct predictions. Decimal ranges accounted for 38 of those gains and dictionaries for 20.
 ][
-  #sub[How the mix of cases affected the results]
+  #sub[How much did the sample matter?]
   #tab((1fr,auto,auto,auto),(left,right,right,right),
-    headingcell[Subset],headingcell[Datacraft],headingcell[No header],headingcell[Header],
+    headingcell[Subset],headingcell[Datacraft],headingcell[No name],headingcell[With name],
     [Everyday],[107 of 149],[136 of 149],[144 of 149],
-    [Tricky],[45 of 116],[75 of 116],[85 of 116],
+    [Difficult],[45 of 116],[75 of 116],[85 of 116],
     table.hline(stroke:0.5pt+gridline),
     [Synthetic],[139 of 219],[175 of 219],[191 of 219],
     [Public],[13 of 46],[36 of 46],[38 of 46])
-  #note[Table 1.][The last two columns show how often MDL classified columns correctly. The first two rows group the 265 columns by difficulty and the last two group them by source.]
+  #note[Table 1.][The last two columns show MDL results without and with field names. We grouped the same 265 columns first by difficulty and then by source.]
 
-  MDL with headers improved on Datacraft by 29.1 percentage points. We drew 10,000 bootstrap samples, keeping everyday and tricky cases in separate groups. We sampled whole cases to keep related columns together.
+  With field names, MDL exceeded Datacraft’s accuracy by 29.1 percentage points. We drew 10,000 bootstrap samples to see how much this difference depended on the cases we chose. We sampled everyday and difficult cases separately. We kept columns from each case together.
 
-  The middle 95% of the differences in accuracy ranged from +20.0 to +38.8 percentage points. This interval describes how the results varied with the mix of cases. It cannot predict performance on new sources.
+  The middle 95% of the differences ranged from +20.0 to +38.8 percentage points. This interval describes variation within our sample. It cannot predict accuracy on new sources.
 ]
 #pagebreak()
-#sec([4.1],[How much weight should a header have?])
-We kept all values fixed and reduced the score by 10 bits for models that matched the header. This changed 18 of 300 predictions. Without headers, MDL classified ten latitudes and eight longitudes as decimal ranges. With headers, MDL identified all 18 correctly. The number of correct predictions for coordinates increased from 1 of 24 to 19 of 24.
+#sec([4.1],[How much does the field name help?])
+Using field names changed 18 of the 300 predictions. All 18 changes corrected errors. Without names, MDL classified ten latitude fields and eight longitude fields as decimal ranges. With the ten-bit adjustment, the number of correct predictions for coordinates rose from 1 of 24 to 19 of 24.
 
-We then tested the effect of a misleading header. We renamed all 46 decimal columns `long`, which the scorer interprets as longitude. The values and accepted labels stayed the same. We did not estimate how often misleading headers occur in ordinary exports.
+We also tested what happens when a field name suggests the wrong type. We renamed all 46 fields with decimal ranges `long`, a word that we used as a clue for longitude. We kept the values and accepted labels unchanged. Any floating-point value outside the range from −180 to 180 ruled out longitude.
 
-If any decimal value lies outside the range for longitude, the scorer excludes longitude regardless of the header.
-#v(3pt)
+Figure 3 shows how accuracy changed as we varied the adjustment for a matching field name.
+#v(5pt)
 #sweep(data.sweep)
-#note[Figure 3.][We tested eight score reductions. The horizontal axis gives each setting the same space. The two lines for decimals overlap through two bits. With the header `long`, MDL classified 41 columns as longitude. Only one of those columns had longitude as an accepted label, so the change caused 40 errors.]
+#note[Figure 3.][We spaced the eight settings equally. The two lines for decimal ranges overlap through two bits. At ten bits, MDL classified 41 of the renamed fields as longitude. Only one allowed longitude as an alternative, so the change caused 40 errors.]
 #cols[
-  #sub[Why two bits matter]
-  Suppose the decimal and regional models fit the same range. Only the regional model matches the header. Let $h$ be the reduction for that match. The regional score equals the decimal score plus $2 - h$ bits.
+  #sub[Why did the prediction change?]
+  Suppose a decimal range and a regional model for longitude have the same limits. Only longitude matches the field name. The regional model costs two extra bits, so an adjustment of two bits gives the models equal scores.
 
-At two bits, the scores are equal. The scorer selects `float_range` because it comes before `geo.long` in alphabetical order.
+  To resolve a tie, we use alphabetical order. The label `float_range` comes before `geo.long`, so we select the decimal range. At three bits, the regional model has the lower score.
 
-  At three bits, the regional model had the lower score. With the original headers, MDL made 229 correct predictions at each tested setting from three through forty bits. Ten bits gave no advantage. More observations cannot distinguish identical ranges.
+  With the original names, MDL classified 229 columns correctly at every setting we tested from three to forty bits. Ten bits gave no advantage over three. We did not measure how often field names suggest the wrong type in practice.
 
-  A test on new tables could check whether an adjacent longitude column helps identify latitude. Pairs of temperatures could show how often that rule causes errors #cite(8).
+  More observations cannot distinguish two models that assign the same cost to every value. Other fields in the same record may help #cite(8).
 ][
-  #sub[When the scorer cannot represent a type]
-  MDL never returned `none` for the 35 columns with that label. It returned 21 generic lists, seven integer ranges, six weighted dictionaries and one decimal range. One prediction matched an accepted alternative.
+  #sub[What if the type is unsupported?]
+  For the 35 columns with the primary label `none`, MDL returned 21 generic lists, seven integer ranges, six dictionaries and one decimal range. Only one prediction matched an accepted alternative.
 
   #tab((1fr,auto,auto,auto),(left,right,right,right),
     headingcell[Method],headingcell[265],headingcell[35],headingcell[300],
     [Datacraft],[152],[1],[153],
-    [MDL without headers],[211],[1],[212],
-    [MDL with headers],[229],[1],[230],
+    [MDL without field names],[211],[1],[212],
+    [MDL with field names],[229],[1],[230],
     table.hline(stroke:0.5pt+gridline),
-    [Random forest, synthetic],[200],[2],[202],
-    [Random forest, five folds],[215],[22],[237])
-  #note[Table 2.][The counts show how many predictions were correct for supported, unsupported and all columns. We used archived results for both random forests. The first experiment used separate synthetic data for training. In the second, each of five groups served as the test set in turn. The other four formed the training set.]
+    [Forest, synthetic data],[200],[2],[202],
+    [Forest, five folds],[215],[22],[237])
+  #note[Table 2.][The counts give correct predictions for columns with supported types, the other 35 columns and all 300 columns. We used archived results for two random forests. The first used separate synthetic data for training. For the second, each of five groups served as the test set in turn. The other four formed the training set.]
 
-  Across 300 columns, the second forest made 237 correct predictions and MDL with headers made 230. Related cases in both sets could favor the forest.
+  The second forest classified 237 of 300 columns correctly, compared with 230 for MDL with field names. Related cases in the training and test sets may have helped the forest.
 ]
-
 #pagebreak()
 #sec(5,[What can the generator copy from a profile?])
 We tested whether a generator could produce useful records without copying names, even when the header gave no clue about them. We assumed that a trusted local application could copy values by mistake. The adapter received only the protected profile. Datacraft received the adapter’s specification and had no access to the original table.
