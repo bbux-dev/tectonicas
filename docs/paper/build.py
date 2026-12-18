@@ -23,7 +23,7 @@ with pikepdf.Pdf.open(BytesIO(raw)) as pdf:
 
 with pikepdf.Pdf.open(output) as pdf:
     problems = pdf.check_pdf_syntax()
-    if problems or len(pdf.pages) != 6:
+    if problems or len(pdf.pages) != 7:
         raise ValueError((problems, len(pdf.pages)))
     links = {str(link.A.URI) for page in pdf.pages for link in page.get("/Annots", [])}
     if len(links) != 17:

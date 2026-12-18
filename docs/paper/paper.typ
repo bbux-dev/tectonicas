@@ -9,11 +9,11 @@
 #let small(body, size: 8.7pt, color: muted, weight: "regular") = text(font: sans, size: size, fill: color, weight: weight, body)
 #let label(body) = small(body, size: 8.6pt, weight: "medium", color: teal)
 #let rule() = line(length:100%,stroke:0.55pt + gridline)
-#set document(title: "From column types to test data: Minimum description length and limits on copying data", author:"fieldinfer project", keywords: ("minimum description length","type inference","test data","disclosure control"))
+#set document(title: "Inferring data types from examples: Minimum description length and the role of field names", author:"fieldinfer project", keywords: ("minimum description length","type inference","test data","disclosure control"))
 #set page(paper:"us-letter", margin:(x:55pt,top:64pt,bottom:60pt),
   header: context [
     #small([#text(weight:"bold",fill:teal)[FIELDINFER]  #h(5pt) · #h(5pt) DATA MANAGEMENT],size:8pt)
-    #h(1fr)#small(if counter(page).get().first()==1 [RESEARCH PAPER  ·  DECEMBER 2026] else [COLUMN INFERENCE AND TEST DATA],size:8pt)
+    #h(1fr)#small(if counter(page).get().first()==1 [RESEARCH PAPER  ·  DECEMBER 2026] else [DATA TYPES AND FIELD NAMES],size:8pt)
     #v(-4pt)#rule()
   ],
   footer: context [
@@ -46,16 +46,16 @@
     table.hline(stroke:0.8pt+teal),
     ..rows.pos(),table.hline(stroke:0.65pt+muted))
 }
-#let title = [From column types to test data]
+#let title = [Inferring data types from examples]
 #block(above:0pt,below:9pt)[
   #text(size:30pt,weight:"bold",tracking:-0.34pt)[#title]\
-  #text(size:19.5pt,fill:teal)[Minimum description length and limits on copying data]
+  #text(size:19.5pt,fill:teal)[Minimum description length and the role of field names]
 ]
 #small([fieldinfer project #h(6pt) · #h(6pt) Research study],size:9.5pt,weight:"medium")
 #v(4pt)
 #block(stroke:(left:2.3pt+teal),inset:(left:12pt,y:2pt),above:6pt,below:10pt)[
-  #set text(size:10.2pt)
-  #set par(leading:0.41em,spacing:0.58em)
+  #set text(size:10.5pt)
+  #set par(leading:0.48em,spacing:0.68em)
   #small([ABSTRACT],weight:"medium",color:teal) #h(3pt)
   A value such as `42.15` could represent a temperature, a price, or a geographic coordinate. Its representation alone provides little evidence of its intended use. The other values in the same field, along with the field’s name, can help distinguish these possibilities.
 
@@ -67,42 +67,65 @@
 
   The results suggest that the information needed to describe a field provides a useful measure of how well a proposed type explains its contents. They also reveal the limits of inference when different types can explain the same observations equally well.
 ]
+#sec(1,[The problem])
 #cols[
-  #sec(1,[The problem])
-  Suppose a developer needs test records for a table with event IDs, names and identification numbers. The developer cannot publish the names or query the original table during the test.
+  Software tests are more useful when the test data resembles the data that a system encounters in production. A team testing an online store may need realistic order sizes, prices, product codes and customer addresses. Production records provide these examples, but they may contain sensitive information that the team cannot share.
 
-  A generator needs only the format to create new event IDs. To reproduce each name as often as it appeared in the table, the generator needs access to the names. A detector may miss the names if the header gives no information about the column.
+  One solution is to generate new records that preserve the characteristics of the original data. To do this, we first need to understand what each field contains.
 
-  #sub[Two research questions]
-  Q1. How accurately can one method distinguish ranges, formats and dictionaries of values? How much do column headers help?
+  Consider a field of five-digit numbers. They could represent quantities, postal codes or product identifiers. A number within the observed range may be a reasonable quantity but an invalid postal code. The field name, the format of the values and how often they occur can help distinguish these possibilities.
 
-  Q2. Can a generator produce useful records if it receives only a profile that omits the original values and field names?
-
-  For Q1, we compared MDL with Datacraft’s original scorer. For Q2, we tested the installed fieldinfer library for Python and a separate adapter for Datacraft. The library checks the UUID format. It does not run the MDL scorer.
+  Datacraft is an open-source Python library for generating synthetic data. Given example records, it can infer how to generate similar records.
 ][
-  #sec(2,[Prior work])
-  With MDL, we compare the number of bits that each model needs to describe itself and the data #cite(1,2). Potter’s Wheel used MDL to infer the structure of a column during data cleaning #cite(3). We compared models for generating new values. Each model limits which values a test can include.
+  Datacraft uses rules and manually assigned weights to score each possible type. For example, decimal numbers between −90 and 90 could represent latitudes. Datacraft gives more weight to this interpretation as the number of observations increases. A store’s prices could meet the same conditions. If every price falls in that range, recording more sales could strengthen the case for latitude.
 
-  The probabilistic model ptype distinguishes ordinary values, missing entries and anomalies #cite(4). Its extension ptype-cat identifies categories and their possible values #cite(5). FlashProfile identifies several patterns in strings #cite(6). We used a fixed set of models and estimated the cost of exceptions in bits.
+  Each time developers add a type, they must decide how its score compares with the scores for existing types. We use minimum description length (MDL) to compare these interpretations. For each type, we estimate how many bits we need to describe the values. We still choose how much weight to give a field name.
 
-  Sherlock infers what a column means from its features #cite(7). Sato also uses other columns in the table #cite(8). We measured the effect of a word in the header while keeping the values unchanged.
-
-  DataSynthesizer adds noise to protect distributions before it generates records from a description of the data #cite(9). We tested which fields a generator could produce from a profile that excluded the original values. Section 5 describes which tests we could still run.
+  Generating test records also raises a question about what information to keep. We can describe the format of a UUID without storing a single example. A list of customer names and their frequencies, however, includes the names themselves.
 ]
-#v(9pt)
-#rule()
-#let track(t,a,b) = grid(columns:(95pt,155pt,1fr),align:left+horizon,
-  small(t,color:teal,weight:"medium"),small(a,color:ink,size:9.1pt),small(b,color:ink,size:9.1pt))
-#track([Q1. Column types],[We scored 300 columns.],[We checked the predicted types.])
-#v(5pt)
-#track([Q2. Disclosure],[We used fictional records.],[We checked for new UUIDs and copied values.])
-#rule()
-#note[Study design.][The adapter checks whether the profile permits it to generate each field. The type alone does not grant that permission.]
-#pagebreak()
-#sec(3,[How the scorer compares models])
-Each model $M$ describes which values a generator can produce. A range includes all values between two limits in steps of a fixed size. A dictionary lists the observed values and assigns a probability to each one. A UUID model specifies a fixed format.
+#sub[Two research questions]
+#label[Q1.] How accurately can we infer the type of a field from its values? How much does the field name help?
 
-The scorer estimates the cost in bits for each model on the same $n$ observations. It selects the model with the lowest score $S(M)$. Both equations use logarithms to base 2.
+#label[Q2.] How much information about the original records can we omit and still produce useful test records?
+
+We compared MDL with Datacraft’s existing method for Q1. For Q2, we tested a separate prototype that shares a description of each field with Datacraft. This prototype recognizes UUIDs and does not use MDL.
+#pagebreak()
+#sec(2,[Prior work])
+#cols[
+  #sub[How do we compare models?]
+  The principle of minimum description length gives us a way to compare explanations of the same observations #cite(1,2). We count the bits needed to describe each model. We then add the cost of describing the observations with that model. We prefer the model with the lowest total.
+
+  Raman and Hellerstein used MDL in Potter’s Wheel to identify the structure of values in a column during data cleaning #cite(3). In our study, each model also defines which values Datacraft could generate. A range of prices, for example, allows prices that never appeared in the original records.
+
+  #sub[Which values fit a type?]
+  The probabilistic method ptype distinguishes values that fit a type from missing values and exceptions #cite(4). Its extension ptype-cat also identifies categories and their possible values #cite(5). FlashProfile describes strings that follow several different patterns #cite(6).
+
+  We compare a fixed set of models. When a value does not fit a model, we include the cost of describing that value separately.
+][
+  #sub[How does context help?]
+  Sherlock uses features of a column to infer what its values mean #cite(7). Sato also uses information from other columns in the same table #cite(8).
+
+  We examined one source of context, the field name. We compared predictions for the same values with and without the name. We also tested what happens when the name suggests the wrong type.
+
+  #sub[What information does Datacraft need?]
+  DataSynthesizer can add noise to estimates of how often values occur. It then uses those estimates to generate synthetic records #cite(9).
+
+  We studied a narrower question. Can we generate new identifiers if we keep only their format? We also checked whether the description that we gave Datacraft contained any of the original names or identification numbers. Section 5 describes the tests that we could still run with the new records.
+]
+#sec(3,[How we compare possible types])
+Suppose an online store records three prices, 12.41, 12.46 and 12.54. We could describe them as a range from 12.41 to 12.54 in steps of one cent. This range allows 14 prices. We could also list the three prices and how often each occurred. We call this list a _dictionary_.
+
+The range takes fewer bits to describe at first. A dictionary has an initial cost because we must list each distinct price. Once we have the list, we need only specify which of three entries occurred each time. Figure 1 shows how the choice changes as we observe the same prices again.
+#import "plots.typ": prices, comparison, sweep
+#v(9pt)
+#prices(data.prices)
+#note[Figure 1.][We repeated each price equally often. With six observations, the range cost 0.67 bits less than the dictionary. With nine observations, the dictionary cost 5.41 bits less than the range.]
+The distinction matters for testing. The range allows a price of 12.50. The dictionary excludes it. Neither the observed prices nor their frequencies tell us whether the store permits that price.
+#pagebreak()
+#sec([3.1],[How we estimate the cost in bits])
+For each field, we compare models that fit more than half of its values. A model specifies a type and any settings that we need to describe its values. For example, we estimate two parameters for a range, its lower and upper limits. We call a value that does not fit a model an _exception_.
+
+We select the model with the lowest score. If no model qualifies, we return a generic list of values. For a model $M$ and $n$ observations, we use the following estimates. All logarithms use base 2.
 #block(inset:(y:9pt,x:8pt),fill:rgb("#f3f7f7"),width:100%)[
   #set text(size:12.25pt)
   #set math.equation(numbering:"(1)")
@@ -112,30 +135,27 @@ The scorer estimates the cost in bits for each model on the same $n$ observation
   ]
 ]
 #cols[
-  #sub[Matches and exceptions]
-  $F_M$ represents fixed costs, such as the cost of a dictionary or an alphabet. The next term adds a penalty for $k_M$ fitted parameters.
+  #sub[The model and the values that fit]
+  The first term, $F_M$, includes fixed costs such as listing the entries in a dictionary. The second term accounts for the $k_M$ parameters that we estimate from the data.
 
-  $A_M$ lists the positions of values that match the model. In a uniform range of $r$ values, each match costs $c_M(x_i) = log r$ bits. In a dictionary, it costs $-log q_i$ bits. The fraction of matching entries with value $x_i$ is $q_i$.
+  The set $A_M$ contains the positions of the values that fit the model. We add the cost $c_M(x_i)$ of each such value. If a range allows $r$ equally likely values, each costs $log r$ bits. In a dictionary, a value that accounts for a fraction $q_i$ of the matches costs $-log q_i$ bits.
 
-  Equation 2 estimates the cost $E_M$ of recording the number of exceptions $e$, their positions $B_M$ and their values. Most models require a match for more than half the values. They allow some format errors. If no model qualifies, the scorer returns a generic list.
+  #sub[Values that do not fit]
+  The second equation gives the cost $E_M$ of recording the number of exceptions $e$, their positions $B_M$ and their values. For example, a date that appears among prices is an exception to the decimal range. For each exception, we count the characters in its Python representation, add one and multiply by eight.
 ][
-  #sub[How headers affect the score]
-  For regional coordinates, the scorer adds $p_M=2$ bits to the cost of the same decimal range. If a word in the header matches an eligible model, the scorer subtracts $h_M=10$ bits by default.
+  #sub[Geographic coordinates and field names]
+  A regional model for latitude or longitude can use exactly the same limits as a decimal range. We add a penalty $p_M$ of two bits for the regional model. This favors the decimal range when we have no other evidence.
 
-  A header cannot make a model eligible. For example, the scorer excludes latitude if all values exceed 400.
+  If a word in the field name matches a type, we subtract $h_M$ bits from its score. For example, `store_latitude` favors latitude. We chose ten bits as the default adjustment and tested other settings in Section 4.1.
 
-  These estimates omit the cost of encoding the exact limits of a range. Equation 2 uses the number of characters in Python’s representation of each exception. The reduction for a header can make the score negative.
-
-The scores rank models but do not give the probability of a correct prediction. To recover the data, we would need a complete encoding scheme.
+  A field name can affect only the models that qualify. For latitude, every floating-point value must lie between −90 and 90. A single value of 91.0 rules out latitude even if the field name contains `latitude`.
 ]
-#sub[How repeated prices affect the choice of model]
-The prices 12.41, 12.46 and 12.54 span 14 possible values in steps of one cent. With one of each price, the range cost $log 3 + 3 log 14 + log 4 = 15.01$ bits. At that precision, the global latitude model covered 18,001 values and cost 44.41 bits. The regional model cost 17.01 bits.
-#v(3pt)
-#import "plots.typ": prices, comparison, sweep
-#prices(data.prices)
-#note[Figure 1.][We repeated each price equally often and kept the limits fixed. With six observations, the range cost 0.67 bits less than the dictionary. With nine observations, the dictionary cost 5.41 bits less than the range.]
-The dictionary allows three prices and the range allows fourteen. The counts cannot establish which prices the business permits.
+#sub[What the score means for the three prices]
+With one observation of each price, the range costs $log 3 + 3 log 14 + log 4 = 15.01$ bits. The first term accounts for the two limits. The second describes the three prices. The last term records that there were no exceptions.
 
+All three prices could also represent latitudes. At two decimal places, a model that covers all latitudes allows 18,001 values and costs 44.41 bits. A regional model that uses the observed limits costs 17.01 bits. The extra two bits distinguish that model from the decimal range.
+#sub[Limits of the estimate]
+We use these scores to rank models. The estimates omit the cost of recording the exact limits of a range. The adjustment for a field name can even make a score negative. To reconstruct the observations, we would need a complete encoding scheme. A score of 15 bits tells us how the range compares with the other models. It does not tell us how likely we are to have identified the correct type.
 #pagebreak()
 #sec(4,[How often did the scorer classify the 300 columns correctly?])
 The benchmark contains 150 everyday columns and 150 tricky columns. It includes 251 synthetic columns and 49 columns from six public datasets. We gave each column equal weight, regardless of its size. We counted a prediction as correct if it matched any accepted label for that column in the benchmark. Eight columns had more than one accepted label.

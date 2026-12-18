@@ -1,6 +1,6 @@
-# From column types to test data
+# Inferring data types from examples
 
-[Read the six-page paper](fieldinfer.pdf). It distinguishes the Datacraft scoring
+[Read the seven-page paper](fieldinfer.pdf). It distinguishes the Datacraft scoring
 experiment from fieldinfer's UUID-only release test. The PDF and the three
 vector plots can be built without any input records.
 
