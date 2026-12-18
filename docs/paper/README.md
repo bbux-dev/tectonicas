@@ -1,8 +1,9 @@
 # Inferring data types from examples
 
-[Read the seven-page paper](fieldinfer.pdf). It distinguishes the Datacraft scoring
-experiment from fieldinfer's UUID-only release test. The PDF and the three
-vector plots can be built without any input records.
+[Read the seven-page paper](fieldinfer.pdf). The paper compares MDL with
+Datacraft’s existing method for inferring field types. A separate experiment
+uses fieldinfer to generate new UUIDs through Datacraft. You can rebuild the
+PDF and all three figures without the original records.
 
 From the repository root, with Noto Sans and DejaVu Sans Mono installed, run
 
@@ -31,20 +32,24 @@ git diff -- docs/paper/results.json
 ```
 
 The script verifies the input SHA-256 and checks all five rerun methods
-against archived totals. It does not retrain the forest models. It resamples
-cases 10,000 times within stratum and uses the nearest-rank 2.5th and 97.5th
-percentiles. The release test checks planted literals in the two specs and
-profile, then checks the keys and UUIDs in generated rows.
+against archived totals. It also checks Datacraft’s scores for the three prices
+in Section 1. It does not retrain the random forests. It resamples everyday and
+difficult cases separately 10,000 times and uses the nearest-rank 2.5th and
+97.5th percentiles. The UUID test checks both specifications and the profile
+for the original names and numbers. It then checks the fields and UUIDs in the
+new records.
 
 ## Aggregate file conventions
 
-- `subsets` gives the denominator and accepted counts in Datacraft, values-only
-  MDL and header-aware MDL order. `exact` gives primary hits in the same order.
+- `subsets` gives the denominator and accepted counts in this order. Datacraft
+  comes first, then MDL without field names, then MDL with field names.
+  `exact` counts matches to the primary label in the same order.
 - `archived` gives accepted counts on supported, unsupported and all columns.
-- `paired` keys encode first-method and header-aware hits as two binary digits.
+- `paired` uses two digits to indicate correct predictions. The first digit
+  covers the comparison method and the second covers MDL with field names.
 - `prices` rows give observation count, range, dictionary, regional latitude
   and global latitude scores. Scores are in approximate bits.
-- `sweep` rows give the discount and accepted counts for all supported columns,
+- `sweep` rows give the adjustment for a field name and correct predictions for all supported columns,
   coordinates, decimals and renamed decimals.
 - `release` rows give literal hits in the original spec, literal hits in
   the protected artifacts and distinct UUIDs within each run.

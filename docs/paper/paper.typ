@@ -77,11 +77,11 @@
 
   Datacraft is an open-source Python library for generating synthetic data. Given example records, it can infer how to generate similar records.
 ][
-  Datacraft uses rules and manually assigned weights to score each possible type. For example, decimal numbers between −90 and 90 could represent latitudes. Datacraft gives more weight to this interpretation as the number of observations increases. A store’s prices could meet the same conditions. If every price falls in that range, recording more sales could strengthen the case for latitude.
+  Datacraft uses rules and manually assigned weights to score each possible type. For example, decimal numbers between −90 and 90 could represent latitudes. Datacraft gives more weight to that interpretation as the sample grows. We tried three prices, 12.41, 12.46 and 12.54. When we used four copies of each price, the score for geographic coordinates rose from 0.25 to 0.51.
 
-  Each time developers add a type, they must decide how its score compares with the scores for existing types. We use minimum description length (MDL) to compare these interpretations. For each type, we estimate how many bits we need to describe the values. We still choose how much weight to give a field name.
+  Each time developers add a type, they must decide how its score compares with the scores for existing types. We use minimum description length (MDL) to compare these interpretations. We estimate how many bits we need to describe each type and the observed values. We still choose how much weight to give a field name.
 
-  Generating test records also raises a question about what information to keep. We can describe the format of a UUID without storing a single example. A list of customer names and their frequencies, however, includes the names themselves.
+  Generating test records also raises a question about what information to keep. We can describe the format of a UUID without storing a single example. To reproduce each customer name as often as it occurred, we would need to keep the names.
 ]
 #sub[Two research questions]
 #label[Q1.] How accurately can we infer the type of a field from its values? How much does the field name help?
@@ -93,7 +93,7 @@ We compared MDL with Datacraft’s existing method for Q1. For Q2, we tested a s
 #sec(2,[Prior work])
 #cols[
   #sub[How do we compare models?]
-  The principle of minimum description length gives us a way to compare explanations of the same observations #cite(1,2). We count the bits needed to describe each model. We then add the cost of describing the observations with that model. We prefer the model with the lowest total.
+  A model describes which values a field can contain and how often we expect them. To compare models using MDL, we count the bits needed to describe each model #cite(1,2). We then add the cost of describing the observations with that model. We prefer the model with the lowest total.
 
   Raman and Hellerstein used MDL in Potter’s Wheel to identify the structure of values in a column during data cleaning #cite(3). In our study, each model also defines which values Datacraft could generate. A range of prices, for example, allows prices that never appeared in the original records.
 
@@ -113,9 +113,9 @@ We compared MDL with Datacraft’s existing method for Q1. For Q2, we tested a s
   We studied a narrower question. Can we generate new identifiers if we keep only their format? We also checked whether the description that we gave Datacraft contained any of the original names or identification numbers. Section 5 describes the tests that we could still run with the new records.
 ]
 #sec(3,[How we compare possible types])
-Suppose an online store records three prices, 12.41, 12.46 and 12.54. We could describe them as a range from 12.41 to 12.54 in steps of one cent. This range allows 14 prices. We could also list the three prices and how often each occurred. We call this list a _dictionary_.
+Consider the store’s three prices again, 12.41, 12.46 and 12.54. We could describe them as a range from 12.41 to 12.54 in steps of one cent. This range allows 14 prices. We could also list the three prices and how often each occurred. We call this list a _dictionary_.
 
-The range takes fewer bits to describe at first. A dictionary has an initial cost because we must list each distinct price. Once we have the list, we need only specify which of three entries occurred each time. Figure 1 shows how the choice changes as we observe the same prices again.
+With one observation of each price, the range costs fewer bits. A dictionary has an initial cost because we must list each distinct price. Once we have the list, we need only specify which of three entries occurred each time. Figure 1 shows how the choice changes as we observe the same prices again.
 #import "plots.typ": prices, comparison, sweep
 #v(9pt)
 #prices(data.prices)
@@ -123,9 +123,9 @@ The range takes fewer bits to describe at first. A dictionary has an initial cos
 The distinction matters for testing. The range allows a price of 12.50. The dictionary excludes it. Neither the observed prices nor their frequencies tell us whether the store permits that price.
 #pagebreak()
 #sec([3.1],[How we estimate the cost in bits])
-For each field, we compare models that fit more than half of its values. A model specifies a type and any settings that we need to describe its values. For example, we estimate two parameters for a range, its lower and upper limits. We call a value that does not fit a model an _exception_.
+For each field, we compare models that fit more than half of its values. A model specifies a type and any settings that we need to describe its values. For a range, the two parameters we estimate are its lower and upper limits. We call a value that does not fit a model an _exception_.
 
-We select the model with the lowest score. If no model qualifies, we return a generic list of values. For a model $M$ and $n$ observations, we use the following estimates. All logarithms use base 2.
+We select the model with the lowest score $S(M)$. If no model qualifies, we return a generic list of values. For a model $M$ and $n$ observations, we use the following estimates. All logarithms use base 2.
 #block(inset:(y:9pt,x:8pt),fill:rgb("#f3f7f7"),width:100%)[
   #set text(size:12.25pt)
   #set math.equation(numbering:"(1)")
@@ -136,36 +136,36 @@ We select the model with the lowest score. If no model qualifies, we return a ge
 ]
 #cols[
   #sub[The model and the values that fit]
-  The first term, $F_M$, includes fixed costs such as listing the entries in a dictionary. The second term accounts for the $k_M$ parameters that we estimate from the data.
+  The first term, $F_M$, includes fixed costs such as listing the entries in a dictionary. The second term accounts for the number of parameters $k_M$ that we estimate from the data.
 
-  The set $A_M$ contains the positions of the values that fit the model. We add the cost $c_M(x_i)$ of each such value. If a range allows $r$ equally likely values, each costs $log r$ bits. In a dictionary, a value that accounts for a fraction $q_i$ of the matches costs $-log q_i$ bits.
+  Each observation $x_i$ has a position $i$ in the field. The set $A_M$ lists the positions of values that fit the model. We add the cost $c_M(x_i)$ of each match. If a range allows $r$ equally likely values, each costs $log r$ bits. In a dictionary, a value that accounts for a fraction $q_i$ of the matches costs $-log q_i$ bits.
 
   #sub[Values that do not fit]
-  The second equation gives the cost $E_M$ of recording the number of exceptions $e$, their positions $B_M$ and their values. For example, a date that appears among prices is an exception to the decimal range. For each exception, we count the characters in its Python representation, add one and multiply by eight.
+  Equation 2 gives the cost $E_M$ of recording the exceptions. We record how many there are ($e$), where they occur ($B_M$) and their values. For example, a date that appears among prices is an exception to the decimal range. For each exception, we count the characters in its Python representation, add one and multiply by eight.
 ][
   #sub[Geographic coordinates and field names]
   A regional model for latitude or longitude can use exactly the same limits as a decimal range. We add a penalty $p_M$ of two bits for the regional model. This favors the decimal range when we have no other evidence.
 
-  If a word in the field name matches a type, we subtract $h_M$ bits from its score. For example, `store_latitude` favors latitude. We chose ten bits as the default adjustment and tested other settings in Section 4.1.
+  If a word in the field name matches a type, we subtract $h_M$ bits from its score. For example, `store_latitude` favors latitude. We chose both the two-bit penalty and the default adjustment of ten bits by hand. Section 4.1 shows how the results varied when we changed the adjustment.
 
   A field name can affect only the models that qualify. For latitude, every floating-point value must lie between −90 and 90. A single value of 91.0 rules out latitude even if the field name contains `latitude`.
 ]
 #sub[What the score means for the three prices]
-With one observation of each price, the range costs $log 3 + 3 log 14 + log 4 = 15.01$ bits. The first term accounts for the two limits. The second describes the three prices. The last term records that there were no exceptions.
+With one observation of each price, the range costs $log 3 + 3 log 14 + log 4 = 15.01$ bits. The first term adds a penalty for fitting two parameters. The second describes the three prices. The last term records that there were no exceptions.
 
 All three prices could also represent latitudes. At two decimal places, a model that covers all latitudes allows 18,001 values and costs 44.41 bits. A regional model that uses the observed limits costs 17.01 bits. The extra two bits distinguish that model from the decimal range.
 #sub[Limits of the estimate]
-We use these scores to rank models. The estimates omit the cost of recording the exact limits of a range. The adjustment for a field name can even make a score negative. To reconstruct the observations, we would need a complete encoding scheme. A score of 15 bits tells us how the range compares with the other models. It does not tell us how likely we are to have identified the correct type.
+We use these scores to rank models. We count the two parameters of a range but omit the cost of recording their exact values. The adjustment for a field name can even make a score negative. To reconstruct the observations, we would need a complete encoding scheme. The difference between 15.01 and 17.01 bits tells us which model we prefer. It does not tell us the probability that the type is correct.
 #pagebreak()
 #sec(4,[How accurately did we infer field types?])
-We tested 300 columns. Each column contained the values of one field. We used 251 synthetic columns and 49 columns from six public datasets. Half represented everyday cases. The other half included challenges such as temperatures that fell within the range of latitudes.
+We tested 300 columns. Each column contained the values of one field. We used 251 synthetic columns and 49 columns from six public datasets. Of the 300 columns, 150 represented everyday cases. The other 150 included challenges such as temperatures within the range of latitudes.
 
-The benchmark specified a primary type for each column before we ran either method. For 265 columns, our method supported the primary type. We counted the other 35 columns separately. Their primary label, `none`, indicated that no available type preserved a necessary detail, such as a time zone offset.
+Before we ran either method, we assigned each column a primary label based on its meaning and format. For 265 columns, our method supported the primary type. We counted the other 35 columns separately. Their primary label, `none`, indicated that no available type preserved a necessary detail, such as a time zone offset.
 
-Datacraft chose the type with the highest positive score. We converted its output to the labels in the benchmark. We chose the lowest MDL score, first without field names and then with them. Each column counted equally. For eight columns, we accepted more than one label.
+Datacraft chose the type with the highest positive score. We converted its output to the labels we used for the 300 columns. For MDL, we chose the type with the lowest score, first without field names and then with them. Each column counted equally. For eight columns, we accepted more than one label.
 #v(8pt)
 #comparison(data.subsets)
-#note[Figure 2.][Each point shows the percentage of correct predictions for one group of columns. The numbers on the right give the counts. The points coincide for digit strings because both methods identified all 12 columns correctly.]
+#note[Figure 2.][The points show accuracy for each group. The numbers on the right give each method’s correct predictions and the total number of columns. Both methods identified all 12 columns of digit strings correctly.]
 #cols[
   #sub[Where did the methods differ?]
   With field names, MDL correctly classified 229 of the 265 columns with supported types (86.4%). It matched the primary label for 227 and an alternative for two. Without field names, MDL classified 211 correctly (79.6%). Datacraft classified 152 correctly (57.4%).
@@ -174,7 +174,7 @@ Datacraft chose the type with the highest positive score. We converted its outpu
 
   Datacraft correctly classified five columns that MDL missed. MDL chose a dictionary for two columns of integers, one of MAC addresses and one of text. It chose a generic list for a field that required a dictionary.
 
-Overall, MDL made 77 more correct predictions. Decimal ranges accounted for 38 of those gains and dictionaries for 20.
+Overall, MDL made 77 more correct predictions. The difference was 38 for decimal ranges and 20 for dictionaries.
 ][
   #sub[How much did the sample matter?]
   #tab((1fr,auto,auto,auto),(left,right,right,right),
@@ -186,7 +186,7 @@ Overall, MDL made 77 more correct predictions. Decimal ranges accounted for 38 o
     [Public],[13 of 46],[36 of 46],[38 of 46])
   #note[Table 1.][The last two columns show MDL results without and with field names. We grouped the same 265 columns first by difficulty and then by source.]
 
-  With field names, MDL exceeded Datacraft’s accuracy by 29.1 percentage points. We drew 10,000 bootstrap samples to see how much this difference depended on the cases we chose. We sampled everyday and difficult cases separately. We kept columns from each case together.
+  On these 265 columns, MDL with field names exceeded Datacraft’s accuracy by 29.1 percentage points. Each case grouped related columns. We drew 10,000 bootstrap samples of whole cases to test how much the mix mattered. We sampled everyday and difficult cases separately.
 
   The middle 95% of the differences ranged from +20.0 to +38.8 percentage points. This interval describes variation within our sample. It cannot predict accuracy on new sources.
 ]
@@ -199,14 +199,14 @@ We also tested what happens when a field name suggests the wrong type. We rename
 Figure 3 shows how accuracy changed as we varied the adjustment for a matching field name.
 #v(5pt)
 #sweep(data.sweep)
-#note[Figure 3.][We spaced the eight settings equally. The two lines for decimal ranges overlap through two bits. At ten bits, MDL classified 41 of the renamed fields as longitude. Only one allowed longitude as an alternative, so the change caused 40 errors.]
+#note[Figure 3.][The horizontal axis gives equal space to the eight settings. The two lines for decimal ranges overlap through two bits. At ten bits, MDL classified 41 of the renamed fields as longitude. We accepted longitude as an alternative for only one of those fields, so the change caused 40 errors.]
 #cols[
   #sub[Why did the prediction change?]
   Suppose a decimal range and a regional model for longitude have the same limits. Only longitude matches the field name. The regional model costs two extra bits, so an adjustment of two bits gives the models equal scores.
 
   To resolve a tie, we use alphabetical order. The label `float_range` comes before `geo.long`, so we select the decimal range. At three bits, the regional model has the lower score.
 
-  With the original names, MDL classified 229 columns correctly at every setting we tested from three to forty bits. Ten bits gave no advantage over three. We did not measure how often field names suggest the wrong type in practice.
+  With the original names, MDL correctly classified 229 of 265 supported columns at every setting that we tested from three to forty bits. Ten bits gave no advantage over three. We did not measure how often field names suggest the wrong type in practice.
 
   More observations cannot distinguish two models that assign the same cost to every value. Other fields in the same record may help #cite(8).
 ][
@@ -221,49 +221,49 @@ Figure 3 shows how accuracy changed as we varied the adjustment for a matching f
     table.hline(stroke:0.5pt+gridline),
     [Forest, synthetic data],[200],[2],[202],
     [Forest, five folds],[215],[22],[237])
-  #note[Table 2.][The counts give correct predictions for columns with supported types, the other 35 columns and all 300 columns. We used archived results for two random forests. The first used separate synthetic data for training. For the second, each of five groups served as the test set in turn. The other four formed the training set.]
+  #note[Table 2.][Each row gives the number of correct predictions for the 265 supported columns, the other 35 and all 300. We included archived results for two random forests, which combine predictions from many decision trees. The first used separate synthetic data for training. For the second, each of five groups served as the test set in turn. The other four formed the training set.]
 
   The second forest classified 237 of 300 columns correctly, compared with 230 for MDL with field names. Related cases in the training and test sets may have helped the forest.
 ]
 #pagebreak()
 #sec(5,[What can we generate without the original values?])
-Suppose we want to test whether each event in a store’s order history has a unique identifier. We need realistic identifiers for this test. We can omit customer names and identification numbers.
+Suppose we want to test whether each event in a store’s order history has a unique identifier. We need realistic identifiers but can omit customer names and identification numbers.
 
-For our second question, we tested a separate Python prototype called fieldinfer. We assumed that a trusted application could copy sensitive values by mistake. In this test, fieldinfer read the original records. It produced a _profile_, a description of the fields that omitted their original names and values.
+For Q2, we tested a separate Python prototype called fieldinfer. We assumed that a trusted application could copy sensitive values by mistake. In this test, fieldinfer read the original records. It produced a _profile_ that described each field without including the original field names or values.
 #cols[
   #sub[What did we keep?]
-  The prototype reads one flat record at a time. It assigns each field an identifier such as `f1` in the order that the fields first appear. It skips missing fields, nulls and empty strings.
+  The prototype reads one record at a time. It accepts only records with no nested fields. It assigns identifiers such as `f1` in the order that fields first appear. It skips missing fields, nulls and empty strings.
 
   To qualify as a UUID, a field must have at least one remaining value. Every remaining value must follow the UUID pattern of hexadecimal digits and hyphens.
 
-  The profile lists each field’s type and an action. It also includes a version, a protection level and a flag that indicates completeness. Optional explanations use fixed codes. The profile omits any limits that we estimate from the data.
+  The profile lists a type and an action for each field. The prototype assigns `withhold` to unknown types. It marks the profile as complete and sets protection to `full`. It omits any limits that we estimate from the data. Optional explanations use fixed codes.
 ][
   #sub[How did Datacraft use the profile?]
-  An adapter translates the profile into a specification that tells Datacraft which fields to generate. The adapter checks the version, field identifiers and actions. It ignores annotations and rejects unsupported instructions.
+  An adapter converts the profile into instructions for Datacraft. We call these instructions a _specification_. The adapter checks the field identifiers and actions and requires a complete version 1 profile with `full` protection. It ignores annotations and rejects unsupported instructions.
 
   The adapter includes a field only if its type is `uuid` and its action is `generate`. It uses fixed settings for version 4 UUIDs. The action `withhold` excludes a field even if it contains UUIDs. If no field qualifies, the adapter returns an error.
 
-  In the example below, fieldinfer recognized only the first field. Datacraft received instructions for that field alone.
+  Only the first field below contained UUIDs, so Datacraft received instructions for that field alone.
 ]
 #v(4pt)
 #block(inset:(x:10pt,y:8pt),fill:rgb("#f3f7f7"),width:100%)[
  #small([Profile fields],color:teal) #h(10pt) `f1   uuid      generate` #h(9pt) `f2   unknown   withhold` #h(9pt) `f3   unknown   withhold`
  #v(3pt)
- #small([Datacraft spec],color:teal) #h(6pt) `{"f1": {"type": "uuid", "config": {"variant": 4}}}`
+ #small([Datacraft specification],color:teal) #h(6pt) `{"f1": {"type": "uuid", "config": {"variant": 4}}}`
 ]
 #sub[Did any names or identification numbers appear in the output?]
 We created three records, each with an event UUID, a fictional name and an invalid Social Security number that began with `000` #cite(11). We called the name field `full_name`, then repeated the test with `col_7`.
 
-First, we asked Datacraft to infer a specification directly from the records. We searched it for the three names and three numbers. We repeated the search on the profile and the adapter’s specification. In each run, Datacraft generated 10,000 records from the adapter’s specification with seed 413.
+First, we asked Datacraft to infer a specification directly from the records. We searched that specification for the three names and three numbers. We repeated the search on the profile and the adapter’s specification. In each run, Datacraft generated 10,000 records from the adapter’s specification with seed 413.
 #v(2pt)
 #tab((1fr,1fr,1.08fr,1.02fr,1.13fr),(left,center,center,center,center),
-  headingcell[Field name],headingcell[Matches in the\ original spec],headingcell[Matches in the\ profile or new spec],headingcell[Fields per\ record],headingcell[New UUIDs\ per run],
+  headingcell[Field name],headingcell[Original\ specification],headingcell[Profile or adapter’s\ specification],headingcell[Fields per\ record],headingcell[New UUIDs\ per run],
   [`full_name`],[6 of 6],[0 of 6],[1 of 3],[10,000 of 10,000],
   [`col_7`],[6 of 6],[0 of 6],[1 of 3],[10,000 of 10,000])
-#note[Table 3.][The original specification contained all six values. Neither the profile nor the adapter’s specification contained any of them. Each record contained one new version 4 UUID. We used the same seed twice, so the runs were dependent.]
+#note[Table 3.][Only the original specification contained the three names and three numbers. Each new record contained one version 4 UUID. Both runs used the same seed, so they were dependent.]
 #cols[
   #sub[Which tests could we run?]
-  We could still test the format and uniqueness of event identifiers. All 10,000 UUIDs in each run differed from one another and from the originals. We could no longer test names or how often they occurred.
+  We could test the format and uniqueness of the UUIDs. All 10,000 UUIDs in each run differed from one another and from the originals. We could no longer test features that required names or their frequencies.
 
   In a separate test, we placed two UUID fields among five private fields. Datacraft produced only `f2` and `f6`. All 20,000 UUIDs were distinct.
 ][
@@ -278,12 +278,12 @@ First, we asked Datacraft to infer a specification directly from the records. We
   #sub[What can we infer from the values?]
   As the same prices recurred, the cost of listing them once mattered less. We still needed the store’s pricing rules to decide whether to allow a new price.
 
-  Could a nearby longitude field help us identify latitude? We could test that idea on new tables and use pairs of temperatures to check for errors.
+  Could a nearby longitude field help us identify latitude? We could test that idea on new tables and check whether we mistake pairs of temperatures for coordinates.
 
   Our method returns a generic list when no model qualifies. With separate data, we could decide when to return `none`. We could then measure how often we assign a type and how often we get it right.
 ][
   #sub[What did the experiments leave open?]
-  We used synthetic examples and small public samples. Related columns may share patterns. We chose which alternative labels to accept. A new study could reserve entire sources for testing and vary one part of the score at a time.
+  We used synthetic examples and small public samples. Related columns may share patterns. We chose which alternative labels to accept. We did not train or evaluate the systems in Section 2. A new study could reserve entire sources for testing and vary one part of the score at a time.
 
   A correct type alone tells us little about whether new records preserve precision, missing values or valid combinations of fields. We tested fieldinfer separately from MDL.
 
@@ -295,11 +295,13 @@ Estimating the cost in bits gave us a common way to compare types. Field names c
 #block(above:3pt,below:8pt)[
   #set text(size:10.5pt)
   #set par(leading:0.47em,spacing:6pt)
-  We ran Python 3.12.3 on Linux x86-64 and used UTC. We used the existing method and the MDL implementation from Datacraft 0.14.0 at `a97e05c`. We installed the fieldinfer 0.1.0 library and adapter from `463ba7d`. We reran five rule-based methods and reproduced their archived totals. We used the archived results for random forests with 200 trees each. We set the seed to 413. For each bootstrap sample, we drew 22 everyday cases and 40 difficult cases with replacement within each group.
+  We ran Python 3.12.3 on Linux x86-64 and used UTC. We used the existing method and the MDL implementation from Datacraft 0.14.0 at `a97e05c`. We installed the fieldinfer 0.1.0 library and adapter from `463ba7d`. We reran five rule-based methods and reproduced their archived totals. We used the archived results for random forests with 200 trees each.
 
-  We used six public sources, including #link("https://allisonhorst.github.io/palmerpenguins/")[Palmer Penguins], #link("https://doi.org/10.24432/C56S3T")[UCI Wine Quality] and #link("https://ourairports.com/data/")[OurAirports]. The other sources were the #link("https://www2.census.gov/geo/docs/reference/codes2020/national_state2020.txt")[US Census Bureau], #link("https://www.weather.gov/media/okx/Climate/CentralPark/nycnormals.pdf")[NOAA’s National Weather Service] and the #link("https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=m&n=pet&s=rwtc")[US Energy Information Administration].
+  We set the seed to 413. For each bootstrap sample, we drew 22 everyday cases and 40 difficult cases with replacement within each group.
 
-  To repeat the analysis, you need the local file of sample columns. We excluded it from the distribution. The script `analyze.py` checks the SHA-256 digest of the sample file and writes the results to `results.json`. Typst uses these totals to draw all three figures without the original columns. We did not compare accuracy with the systems in Section 2.
+  Our six public sources included #link("https://allisonhorst.github.io/palmerpenguins/")[Palmer Penguins], #link("https://doi.org/10.24432/C56S3T")[UCI Wine Quality] and #link("https://ourairports.com/data/")[OurAirports]. The other sources were the #link("https://www2.census.gov/geo/docs/reference/codes2020/national_state2020.txt")[US Census Bureau], #link("https://www.weather.gov/media/okx/Climate/CentralPark/nycnormals.pdf")[NOAA’s National Weather Service] and the #link("https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?f=m&n=pet&s=rwtc")[US Energy Information Administration].
+
+  Typst can redraw all three figures from the totals in `results.json` without the original records. To repeat the analysis, you also need the sample columns, which we excluded from the distribution. The script `analyze.py` checks the SHA-256 digest of the sample file and writes the results to `results.json`.
 ]
 
 #sub[References]

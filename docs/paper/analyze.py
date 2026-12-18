@@ -11,6 +11,7 @@ from uuid import UUID
 
 import datacraft
 import datacraft.infer
+from datacraft._infer.geo_analyzers import SimpleLatLongAnalyzer
 from fieldinfer_datacraft import to_spec
 
 from fieldinfer import Engine
@@ -144,9 +145,14 @@ report["renamed_decimal_predictions"] = dict(
 )
 assert report["renamed_decimal_predictions"] == {"geo.long": 41, "float_range": 5}
 assert report["changed"] == {"geo.lat": 10, "geo.long": 8}
+prices = [12.41, 12.46, 12.54]
+# Section 1 uses Datacraft's compatibility scores. Figure 1 uses MDL costs in bits.
+coordinates = SimpleLatLongAnalyzer()
+assert coordinates.compatibility_score(iter(prices)) == 0.25
+assert coordinates.compatibility_score(iter(prices * 4)) == 0.51
 report["prices"] = []
 for copies in (1, 2, 3, 4, 5, 6):
-    scores = scoring.description_lengths("price", [12.41, 12.46, 12.54] * copies, True)
+    scores = scoring.description_lengths("price", prices * copies, True)
     report["prices"].append(
         [
             copies * 3,
