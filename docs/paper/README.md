@@ -1,9 +1,13 @@
 # Inferring data types from examples
 
-[Read the seven-page paper](fieldinfer.pdf). The paper compares MDL with
+[Read the paper and its disclosure addendum](fieldinfer.pdf). The paper compares MDL with
 Datacraft’s existing method for inferring field types. A separate experiment
 uses fieldinfer to generate new UUIDs through Datacraft. You can rebuild the
 PDF and all three figures without the original records.
+
+Pages 8–10 document human and AI contributions. The assessment uses the
+available records through 17 December 2026. The ratings apply to this paper.
+The [author review notes](author-review.md) list checks before submission.
 
 From the repository root, with Noto Sans and DejaVu Sans Mono installed, run
 

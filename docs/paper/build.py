@@ -23,11 +23,11 @@ with pikepdf.Pdf.open(BytesIO(raw)) as pdf:
 
 with pikepdf.Pdf.open(output) as pdf:
     problems = pdf.check_pdf_syntax()
-    if problems or len(pdf.pages) != 7:
+    if problems or len(pdf.pages) != 10:
         raise ValueError((problems, len(pdf.pages)))
     links = {str(link.A.URI) for page in pdf.pages for link in page.get("/Annots", [])}
-    if len(links) != 17:
+    if len(links) != 23:
         raise ValueError(
-            f"Expected 11 references and six dataset links, got {len(links)}"
+            f"Expected 15 references, two guides and six dataset links, got {len(links)}"
         )
 (here / "fieldinfer.pdf").write_bytes(output.getvalue())

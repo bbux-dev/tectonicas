@@ -13,12 +13,12 @@
 #set page(paper:"us-letter", margin:(x:55pt,top:64pt,bottom:60pt),
   header: context [
     #small([#text(weight:"bold",fill:teal)[FIELDINFER]  #h(5pt) · #h(5pt) DATA MANAGEMENT],size:8pt)
-    #h(1fr)#small(if counter(page).get().first()==1 [RESEARCH PAPER  ·  DECEMBER 2026] else [DATA TYPES AND FIELD NAMES],size:8pt)
+    #h(1fr)#small(if counter(page).get().first()==1 [RESEARCH PAPER  ·  DECEMBER 2026] else if counter(page).get().first() > 7 [HUMAN–AI COLLABORATION] else [DATA TYPES AND FIELD NAMES],size:8pt)
     #v(-4pt)#rule()
   ],
   footer: context [
     #rule()#v(-4pt)
-    #small([Research manuscript #h(4pt) · #h(4pt) 13 December 2026],size:8pt)
+    #small(if counter(page).get().first() > 7 [Disclosure addendum #h(4pt) · #h(4pt) 17 December 2026] else [Research manuscript #h(4pt) · #h(4pt) 13 December 2026],size:8pt)
     #h(1fr)#small([#counter(page).display("1") #h(2pt) of #h(2pt) #counter(page).final().first()],size:8pt)
   ])
 #set text(font:"Libertinus Serif", size:11.35pt,fill:ink,lang:"en")
@@ -333,5 +333,139 @@ Estimating the cost in bits gave us a common way to compare types. Field names c
 
     #refentry(10,[S. Garfinkel et al.],[De-identifying government datasets: Techniques and governance.],[NIST SP 800-188, 2023.],"https://csrc.nist.gov/pubs/sp/800/188/final")
     #refentry(11,[US Social Security Administration.],[Invalid Social Security Numbers (SSNs).],[POMS RM 10201.035, 2011.],"https://secure.ssa.gov/apps10/poms.nsf/lnx/0110201035")
+  ]
+]
+
+#pagebreak()
+#set text(size:11.1pt)
+#set par(leading:0.54em,spacing:0.76em)
+#label[ADDENDUM]
+#heading(level:1)[Human–AI Collaboration and Intellectual Provenance]
+#block(stroke:(left:2.3pt+teal),inset:(left:12pt,y:2pt),above:6pt,below:10pt)[
+  The author questioned the weights that Datacraft used to rank field types. Claude proposed ranking field types by their cost in bits. Codex built a separate benchmark, investigated the results and drafted the paper. The author challenged the explanations and redirected the paper toward inference from values and context.
+]
+#sub[Where the ideas came from]
+The author built Datacraft before using language models, according to the project conversations. On 12 December, the author questioned its hand-set weights and suggested a support vector machine but wanted a simpler option. Claude compared rules and trained classifiers with a method based on minimum description length (MDL).
+
+MDL predates this work #cite(1,2). Potter’s Wheel had already applied it to the structure of column values #cite(3). In the records that Codex reviewed, Claude’s Datacraft experiment (`4297c1b`) first combined MDL with an adjustment for field names. The record cannot establish who first conceived the combination or whether others had used it elsewhere.
+#cols[
+  #sub[How the comparison changed]
+  Claude wrote the experimental scoring methods and their first test cases. The author requested test data from a different agent. Claude instructed Codex to label columns without reading or running the scoring code.
+
+  Codex selected public data, wrote Python code to generate synthetic examples and assigned labels to 300 columns. Claude then ran the comparison on those columns (`4192ea4`). The agents worked separately, but Claude supplied the list of possible labels and suggested difficult cases.
+
+  The author also asked about boosted trees. Codex tested them. They did not change the recommendation in the original research report.
+
+  #sub[How the argument changed]
+  The author asked when more observations of prices would favor latitude. Codex distinguished a change in the range of values from repetition within a fixed range. Figure 1 shows the effect of repetition.
+][
+  Codex found that all 18 corrections from using field names involved coordinates. It then tried the misleading name `long`. The 40 resulting errors limited the claim that field names help. The evidence supports that claim for the original names in this sample.
+
+  The author raised the risk of copying names and Social Security numbers into test data. Codex separated identifying a field from deciding what to retain. It implemented the UUID test in Section 5 independently of the MDL experiment.
+
+  #sub[Who wrote the paper?]
+  The author requested a paper, related work and figures. Codex wrote the first manuscript (`22f6ed1`). The author objected to opening with the risk of copying names and asked Codex to explain type inference first.
+
+  Codex drafted the approved abstract and expanded the author’s notes into the store example. At the author’s request, it introduced Datacraft earlier and revised the remaining sections. Codex reviewed the wording in separate sessions.
+]
+#sub[How Codex selected related work]
+At the author’s request, Codex searched for studies of column types, data profiling and synthetic records. It selected work that addressed specific questions, such as how ptype treats exceptions #cite(4) and how Sato uses neighboring columns #cite(8). Codex compared published methods with the code. It did not evaluate those systems on the benchmark.
+#sub[Tools and dates of use]
+#block(above:4pt)[
+  #set text(size:10.4pt)
+  #set par(leading:0.48em)
+  Local records list Anthropic Claude Code 2.1.337 (`claude-fable-5-2`) on 12–13 December 2026. OpenAI Codex sessions list `gpt-6.2-sol` on 12–13 December and `gpt-6.3-astra` on 13, 16 and 17 December. Dates use Pacific time. Session labels do not uniquely identify the underlying model weights. The agents used web search, Python, Git and Typst. The author supplied the disclosure questions and scale. On 17 December, Codex assessed its own contributions and drafted this addendum.
+]
+
+#pagebreak()
+#set text(size:11.35pt)
+#set par(leading:0.56em,spacing:0.78em)
+#sec([A.1],[Contribution matrix])
+#block(above:2pt,below:8pt)[
+  #set text(size:10.5pt)
+  #set par(leading:0.48em)
+  Table 4 adapts CRediT roles such as conceptualization, methodology, formal analysis, validation and writing #cite(12). It follows Weaver’s AID framework in describing AI use at each stage #cite(13). The LLM column combines the work of the large language models listed on page 8. The ratings describe the documented work. Only the human author can accept responsibility for the paper.
+]
+#let matrix(rows) = {
+  set text(font:sans,size:8.8pt,hyphenate:false)
+  set par(justify:false,leading:0.38em)
+  table(columns:(115pt,72pt,68pt,1fr),align:left+horizon,inset:(x:4pt,y:2.55pt),stroke:none,
+    fill:(x,y)=> if y==0 {pale} else if calc.even(y) {rgb("#f4f7f8")},
+    table.hline(stroke:0.8pt+teal),
+    headingcell[Activity],headingcell[Human],headingcell[LLM],headingcell[Description of contribution],
+    ..rows.flatten(),table.hline(stroke:0.65pt+muted))
+}
+#matrix((
+  ([Original idea],[Lead],[Supporting],[The author questioned the hand-set weights. Claude compared alternatives for the same task.]),
+  ([Application of MDL],[Undetermined],[Lead],[The first recorded proposal to use MDL with field names came from Claude.]),
+  ([Research questions],[Lead],[Supporting],[The author asked about inference and sensitive values. Codex framed Q1 and Q2.]),
+  ([Hypothesis development],[Supporting],[Lead],[Claude proposed that the cost in bits could rank types. The author asked when the ranking would change.]),
+  ([Conceptual framework],[Supporting],[Lead],[Claude combined MDL with field names. Codex separated inference from permission to copy.]),
+  ([Literature discovery],[Supporting],[Lead],[The author requested related work. Codex searched for studies on inference and synthetic data.]),
+  ([Literature evaluation],[Undetermined],[Lead],[Codex compared the inputs, aims and limitations of the published methods.]),
+  ([Synthesis of prior work],[Undetermined],[Lead],[Codex related earlier uses of MDL and table context to the choices in Sections 2 and 3.]),
+  ([Argument development],[Supporting],[Lead],[The author challenged the explanation of cost. Codex analyzed prices and coordinates.]),
+  ([Counterarguments],[Supporting],[Lead],[The author questioned the effect of sample size. Codex tested the misleading name `long`.]),
+  ([Research methodology],[Supporting],[Lead],[The author requested a separate test set. Claude and Codex designed most comparisons.]),
+  ([Data collection],[Supporting],[Lead],[The author requested a second agent. Codex assembled 49 public and 251 synthetic columns.]),
+  ([Data curation],[Undetermined],[Lead],[Claude specified the label choices. Codex assigned primary and alternative labels.]),
+  ([Software],[Supporting],[Lead],[The author specified a Python library. Claude and Codex wrote the experimental code and tests.]),
+  ([Privacy and testing],[Equal],[Equal],[The author raised the risk of copying sensitive values. Codex designed the test with two field names.]),
+  ([Data analysis],[Supporting],[Lead],[The author suggested additional comparisons. Codex calculated paired results and bootstrap intervals.]),
+  ([Interpretation of findings],[Supporting],[Lead],[The author questioned the price example. Codex traced the gains from field names to coordinates.]),
+  ([Development of conclusions],[Undetermined],[Lead],[Codex limited the claims to the benchmark and to the separate test of direct copying.]),
+  ([Paper organization],[Supporting],[Lead],[The author asked Codex to introduce Datacraft early. Codex arranged the sections around two questions.]),
+  ([Original prose composition],[Supporting],[Lead],[The author supplied notes and sample wording. Codex drafted the manuscript and captions.]),
+  ([Editing and revision],[Equal],[Equal],[The author critiqued drafts and set the reading level. Codex rewrote and reviewed the text.]),
+  ([Visualization],[Supporting],[Lead],[The author requested visual explanations. Codex selected comparisons and drew three figures.]),
+  ([Citation verification],[Undetermined],[Lead],[Codex consulted publications and checked the four sources for this disclosure.]),
+  ([Factual verification],[Undetermined],[Lead],[Codex checked code, reran five methods and compared counts with archived results.]),
+  ([Final approval],[Undetermined],[N/A],[The author approved the abstract. The record contains no approval of the complete paper.]),
+))
+#note[Table 4.][Lead means primary work, Supporting means assistance and Equal means substantial shared work. NISO lists these optional terms outside the formal standard #cite(12). The author added Exclusive for sole work, None for no involvement, Undetermined for incomplete evidence and N/A for an inapplicable role. The ratings may omit undocumented work.]
+
+#pagebreak()
+#sec([A.2],[How much of the work did the models do?])
+#block(stroke:(left:2.3pt+teal),inset:(left:12pt,y:2pt),above:6pt,below:10pt)[
+  Codex rated the work #text(weight:"bold")[Level 5 (AI led)]. The author identified the problem and challenged the drafts. Claude proposed the scoring method. Claude and Codex designed most comparisons and interpreted the results. Codex wrote the paper. The work on sensitive data fits Level 4. The author identified the risk of copying names, and Codex showed which tests could still run without them.
+]
+The author supplied this proposed scale for the disclosure. The scale describes the division of work and does not measure scholarly quality. The scale and expanded matrix extend the cited guidance for this paper alone. Neither is an established standard. This disclosure implies no endorsement by the cited organizations.
+#v(3pt)
+#tab((40pt,108pt,1fr),(center,left,left),
+  headingcell[Level],headingcell[Classification],headingcell[Who developed the work?],
+  [0],[Human authored],[The author worked without generative AI.],
+  [1],[AI edited],[AI helped with grammar, clarity or presentation.],
+  [2],[AI assisted],[AI helped with research, brainstorming or critique.],
+  [3],[AI drafted],[The author developed the ideas and directed AI drafting.],
+  [4],[Collaborative],[The author and AI developed substantive ideas together.],
+  [#text(fill:teal,weight:"bold")[5]],[#text(fill:teal,weight:"bold")[AI led]],[AI developed the main arguments under human direction.],
+  [6],[AI generated],[AI did almost all the intellectual work and writing.])
+#v(5pt)
+#cols[
+  #sub[Automation varied by task]
+  Codex assessed each task separately using Rochester’s guidance #cite(14). Automation was low for revising passages and moderate for drafting sections from the author’s feedback. It was high for writing and running the analysis code and creating the benchmark. Python produced the synthetic values from rules and fixed seeds.
+
+  #sub[What the records establish]
+  Codex reviewed local conversations, two saved prompts, the research report, specifications, code and Git revisions through `1a34f9d`. The repository includes the manuscript, figures, totals and analysis script. The transcripts, prompts, working notes and sample columns remain local. Readers can redraw the figures without those files.
+
+  The records show the order of proposals. They cannot establish every earlier idea, offline check or influence on a later draft. Different model runs may produce different labels or explanations.
+][
+  #sub[Verification and responsibility]
+  Mirończuk distinguishes reporting the use of AI from the ability to explain and defend a claim #cite(15). The author is responsible for the accuracy, reasoning, interpretation and final approval of any submitted version. The author must be able to explain the ten-bit adjustment and justify comparing 265 columns separately from the 35 with unsupported types.
+
+  Codex reproduced the five rule-based results and checked the UUID output. It used archived counts for the random forests in the paper. Rerunning the code cannot establish whether the labels are appropriate or whether the findings extend to new sources.
+
+  The records show that the author approved the abstract. They do not establish independent human verification of every source or assumption, or final approval of the paper and this disclosure.
+]
+#sub[References (continued)]
+#block(above:2pt)[
+  #set text(size:10.35pt)
+  #set par(justify:false,leading:0.44em,spacing:5pt)
+  #cols[
+    #refentry(12,[NISO.],[CRediT, Contributor Roles Taxonomy.],[ANSI/NISO Z39.104-2022, 2022. #link("https://credit.niso.org/implementing-credit/",text(fill:teal)[How to implement CRediT.])],"https://www.niso.org/publications/z39104-2022-credit")
+    #refentry(13,[K. D. Weaver.],[The Artificial Intelligence Disclosure (AID) Framework: An introduction.],[_College & Research Libraries News_ 85(10), 407–411, 2024. #link("https://subjectguides.uwaterloo.ca/AIDframework",text(fill:teal)[Waterloo guide.])],"https://doi.org/10.5860/crln.85.10.407")
+  ][
+    #refentry(14,[University of Rochester.],[Guidelines for Transparency of GenAI Use in Research.],[Version of 12 March 2026.],"https://www.rochester.edu/faculty/senate/assets/pdf/guidelines-for-transparency-of-genai-use-in-research_ai-council-march-12-2026.pdf")
+    #refentry(15,[M. Mirończuk.],[When disclosure rules are not enough: authorial warrant and judgment in AI-supported scholarship.],[_Ethics and Information Technology_ 28, article 54, 2026.],"https://doi.org/10.1007/s10676-026-09928-8")
   ]
 ]
